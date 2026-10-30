@@ -1,6 +1,16 @@
 export type Customer = { customer_id: number; company_name: string; email: string; city: string };
 export type Employee = { employee_id: number; full_name: string; position: string; email: string };
-export type Product = { product_id: number; name: string; category: string; price: number; stock_qty: number };
+export type Product = {
+  product_id: number;
+  name: string;
+  category: string;
+  price: number;
+  stock_qty: number;
+  image_url: string;
+  supplier_name: string;
+  cost_price: number;
+  description: string;
+};
 export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunded";
 export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];
 export type PaymentMethod = "Cash" | "Card" | "Bank Transfer" | "Kaspi";
