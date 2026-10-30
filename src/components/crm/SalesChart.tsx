@@ -13,7 +13,7 @@ export function SalesChart({ db, month, employeeId, title = "Sales Revenue" }: {
       const weeks: { label: string; tip: string; amount: number }[] = [];
       for (let i = 0; i < days.length; i += 7) {
         const chunk = days.slice(i, i + 7);
-        weeks.push({ label: `W${weeks.length + 1}`, tip: `${chunk[0].date} – ${chunk[chunk.length - 1].date}`, amount: chunk.reduce((s, d) => s + d.amount, 0) });
+        weeks.push({ label: `W${weeks.length + 1}`, tip: `${chunk[0]?.date ?? ""} – ${chunk[chunk.length - 1]?.date ?? ""}`, amount: chunk.reduce((s, d) => s + d.amount, 0) });
       }
       return weeks;
     }
@@ -27,7 +27,7 @@ export function SalesChart({ db, month, employeeId, title = "Sales Revenue" }: {
     });
   }, [db, month, employeeId, view]);
 
-  const withDelta = data.map((d, i) => ({ ...d, delta: i === 0 ? 0 : d.amount - data[i - 1].amount }));
+  const withDelta = data.map((d, i) => ({ ...d, delta: i === 0 ? 0 : d.amount - (data[i - 1]?.amount ?? 0) }));
 
   return (
     <section className="rounded-3xl border border-border bg-card p-5 shadow-soft">
@@ -57,7 +57,8 @@ export function SalesChart({ db, month, employeeId, title = "Sales Revenue" }: {
               cursor={{ stroke: "var(--color-border)" }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
-                const p = payload[0].payload as (typeof withDelta)[number];
+                const p = payload[0]?.payload as (typeof withDelta)[number] | undefined;
+                if (!p) return null;
                 return (
                   <div className="rounded-xl border border-border bg-card px-3 py-2 text-sm shadow-soft">
                     <p className="text-muted-foreground">{p.tip}</p>

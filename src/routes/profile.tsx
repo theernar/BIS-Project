@@ -10,6 +10,8 @@ import { useSession } from "@/lib/session";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "My Seller Account — Ordo CRM" },
       { name: "description", content: "Personal seller profile with monthly turnover, sales history and performance." },
       { property: "og:title", content: "My Seller Account — Ordo CRM" },
@@ -46,7 +48,7 @@ function Profile() {
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{(emp?.full_name ?? session.full_name)[0]}</span>
         <div className="min-w-0">
           <p className="truncate text-xl font-extrabold">{emp?.full_name ?? session.full_name}</p>
-          <p className="text-sm text-muted-foreground">{emp?.position ?? "Seller"} · {emp?.email}</p>
+          <p className="break-words text-sm text-muted-foreground">{emp?.position ?? "Seller"} · {emp?.email}</p>
         </div>
       </section>
 

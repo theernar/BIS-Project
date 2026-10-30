@@ -6,6 +6,8 @@ import { nextId, type Customer } from "@/lib/crm-logic";
 export const Route = createFileRoute("/customers")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Customers — Ordo CRM" },
       { name: "description", content: "Manage customer companies, contacts and cities." },
       { property: "og:title", content: "Customers — Ordo CRM" },

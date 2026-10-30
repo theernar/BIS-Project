@@ -4,6 +4,7 @@ import { Boxes, Menu, X, RotateCcw, LogOut } from "lucide-react";
 import { setSession, useSession } from "@/lib/session";
 import { resetDB } from "@/lib/crm-store";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/", label: "Dashboard" },
@@ -46,18 +47,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={reset} title="Reset sample data" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
+            <Button variant="outline" size="icon" onClick={reset} title="Reset sample data" aria-label="Reset sample data" className="shrink-0 rounded-full">
               <RotateCcw className="h-4 w-4" />
-            </button>
+            </Button>
             <Link to="/profile" title="My account" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
               {session?.full_name?.[0] ?? "S"}
             </Link>
-            <button onClick={() => setSession(null)} title="Log out" aria-label="Log out" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
+            <Button variant="outline" size="icon" onClick={() => setSession(null)} title="Log out" aria-label="Log out" className="shrink-0 rounded-full">
               <LogOut className="h-4 w-4" />
-            </button>
-            <button onClick={() => setOpen(!open)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card xl:hidden" aria-label="Menu">
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => setOpen(!open)} className="shrink-0 rounded-full xl:hidden" aria-label="Menu" aria-expanded={open}>
               {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+            </Button>
           </div>
         </div>
         {open && (

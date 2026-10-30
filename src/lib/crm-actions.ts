@@ -1,4 +1,5 @@
 import { getDB, setDB } from "./crm-store";
+import { offlineSaleError } from "./pwa-policy";
 import { completeSale, isLocked, nextId, setOrderStatus, validateItem, type OrderStatus, type PaymentMethod, type SaleInput } from "./crm-logic";
 
 export function saveItem(v: { order_id: number; product_id: number; quantity: number; unit_price: number }, id?: number): string | null {
@@ -24,6 +25,8 @@ export function deleteItem(id: number): string | null {
 }
 
 export function saveOrder(v: { order_date: string; status: OrderStatus; customer_id: number; employee_id: number; payment_method: PaymentMethod | null }, id?: number): string | null {
+  const offline = offlineSaleError();
+  if (offline) return offline;
   let d = getDB();
   if (!d.customers.some((c) => c.customer_id === v.customer_id)) return "Select an existing customer";
   if (!d.employees.some((e) => e.employee_id === v.employee_id)) return "Select an existing employee";
@@ -42,6 +45,8 @@ export function saveOrder(v: { order_date: string; status: OrderStatus; customer
 }
 
 export function deleteOrder(id: number): string | null {
+  const offline = offlineSaleError();
+  if (offline) return offline;
   let d = getDB();
   const o = d.orders.find((o) => o.order_id === id);
   if (o?.status === "Paid") {
@@ -53,6 +58,8 @@ export function deleteOrder(id: number): string | null {
 }
 
 export function recordSale(s: SaleInput, editOrderId?: number): string | null {
+  const offline = offlineSaleError();
+  if (offline) return offline;
   const r = completeSale(getDB(), s, editOrderId);
   if ("error" in r) return r.error;
   setDB(r.db);
@@ -60,6 +67,8 @@ export function recordSale(s: SaleInput, editOrderId?: number): string | null {
 }
 
 export function changeSaleStatus(orderId: number, status: "Cancelled" | "Refunded"): string | null {
+  const offline = offlineSaleError();
+  if (offline) return offline;
   const r = setOrderStatus(getDB(), orderId, status);
   if ("error" in r) return r.error;
   setDB(r.db);

@@ -16,6 +16,7 @@ import { AppShell } from "@/components/crm/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { LoginScreen } from "@/components/crm/LoginScreen";
 import { useSession } from "@/lib/session";
+import { PwaControls } from "@/components/crm/PwaControls";
 
 function NotFoundComponent() {
   return (
@@ -86,6 +87,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Lightweight CRM and ERP for customers, orders and inventory." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#161b15" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "CRM ERP" },
           ],
     links: [
       {
@@ -94,7 +98,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -123,6 +129,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PwaControls />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {session === undefined ? (
         <div className="min-h-screen bg-banner" />

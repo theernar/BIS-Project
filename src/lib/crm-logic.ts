@@ -88,10 +88,13 @@ export function monthStats(db: DB, month: string, employeeId?: number) {
 
 /** Revenue per day of the month (1..daysInMonth). */
 export function dailySeries(db: DB, month: string, employeeId?: number) {
-  const [y, m] = month.split("-").map(Number);
+  const [y = 0, m = 1] = month.split("-").map(Number);
   const days = new Date(y, m, 0).getDate();
   const out = Array.from({ length: days }, (_, i) => ({ date: `${month}-${String(i + 1).padStart(2, "0")}`, day: i + 1, amount: 0 }));
-  for (const o of monthStats(db, month, employeeId).paid) out[Number(o.order_date.slice(8, 10)) - 1].amount += orderTotal(db, o.order_id);
+  for (const o of monthStats(db, month, employeeId).paid) {
+    const day = out[Number(o.order_date.slice(8, 10)) - 1];
+    if (day) day.amount += orderTotal(db, o.order_id);
+  }
   return out;
 }
 

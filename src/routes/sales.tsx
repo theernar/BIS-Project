@@ -15,6 +15,8 @@ import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
 export const Route = createFileRoute("/sales")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Sales — Ordo CRM" },
       { name: "description", content: "Register completed sales in KZT and browse sales history." },
       { property: "og:title", content: "Sales — Ordo CRM" },
@@ -101,8 +103,9 @@ function SalesPage() {
   };
 
   const startEdit = (id: number) => {
-    const o = db.orders.find((o) => o.order_id === id)!;
-    const i = db.order_items.find((i) => i.order_id === id)!;
+    const o = db.orders.find((o) => o.order_id === id);
+    const i = db.order_items.find((i) => i.order_id === id);
+    if (!o || !i) return;
     setEditId(id);
     setForm({
       product_id: String(i.product_id), quantity: String(i.quantity), customer_id: String(o.customer_id), employee_id: String(o.employee_id),
@@ -123,7 +126,7 @@ function SalesPage() {
   return (
     <div>
       <PageHeader title="Sales" />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Total revenue", value: money(fin.totalRevenue), bg: "pastel-3" },
           { label: "Today's sales", value: `${money(fin.todayRevenue)}`, sub: `${fin.todayCount} sales`, bg: "pastel-1" },
@@ -210,7 +213,7 @@ function SalesPage() {
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product, customer, seller…" className="h-10 rounded-full bg-card pl-10" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 rounded-full bg-card" aria-label="From date" />
           <span className="text-muted-foreground">–</span>
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 rounded-full bg-card" aria-label="To date" />
@@ -258,7 +261,7 @@ function SalesPage() {
                 <Pill tone={statusTone[r.o.status]}>{r.o.status}</Pill>
               </div>
               <p className="truncate text-muted-foreground">{r.o.order_date} · {r.customer} · {r.seller}</p>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span><b>{money(r.i.quantity * r.i.unit_price)}</b> <span className="text-muted-foreground">· {r.o.payment_method}</span></span>
                 <Actions status={r.o.status} onView={() => setView(r.o.order_id)} onEdit={() => startEdit(r.o.order_id)} onStatus={(s) => changeStatus(r.o.order_id, s)} />
               </div>
