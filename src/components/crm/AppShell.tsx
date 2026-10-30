@@ -1,0 +1,76 @@
+import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { Boxes, Menu, X, RotateCcw } from "lucide-react";
+import { resetDB } from "@/lib/crm-store";
+import { toast } from "sonner";
+
+const NAV = [
+  { to: "/", label: "Dashboard" },
+  { to: "/customers", label: "Customers" },
+  { to: "/employees", label: "Employees" },
+  { to: "/products", label: "Products" },
+  { to: "/orders", label: "Orders" },
+  { to: "/order-items", label: "Order Items" },
+] as const;
+
+const linkCls = "rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+const activeCls = "bg-primary text-primary-foreground hover:text-primary-foreground";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const reset = () => {
+    if (confirm("Reset all data to the sample dataset?")) {
+      resetDB();
+      toast.success("Sample data restored");
+    }
+  };
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-bold">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <Boxes className="h-4 w-4" />
+            </span>
+            <span>Ordo<span className="text-muted-foreground">.crm</span></span>
+          </Link>
+          <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft lg:flex">
+            {NAV.map((n) => (
+              <Link key={n.to} to={n.to} className={linkCls} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2">
+            <button onClick={reset} title="Reset sample data" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
+              <RotateCcw className="h-4 w-4" />
+            </button>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground">A</span>
+            <button onClick={() => setOpen(!open)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card lg:hidden" aria-label="Menu">
+              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+        {open && (
+          <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 lg:hidden">
+            {NAV.map((n) => (
+              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className={linkCls + " text-center"} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+    </div>
+  );
+}
+
+export function PageHeader({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+      {action}
+    </div>
+  );
+}
