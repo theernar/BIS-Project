@@ -25,7 +25,7 @@ function Dashboard() {
   const fin = finance(db);
   const month = new Date().toISOString().slice(0, 7);
   const ms = monthStats(db, month);
-  const bestEmp = ms.bestSeller && db.employees.find((e) => e.employee_id === ms.bestSeller!.employee_id);
+  const bestEmp = ms.bestSeller && db.employees.find((e) => e.employee_id === ms.bestSeller?.employee_id);
   const topP = ms.products[0];
   const topProd = topP && db.products.find((p) => p.product_id === topP.product_id);
   const stats = [

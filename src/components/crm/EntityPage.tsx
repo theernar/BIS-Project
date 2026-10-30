@@ -118,7 +118,7 @@ export function EntityPage<T>(p: Props<T>) {
         )}
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+      <div className="overflow-x-auto rounded-3xl border border-border bg-card shadow-soft">
         {/* desktop table */}
         <table className="hidden w-full text-sm md:table">
           <thead>
