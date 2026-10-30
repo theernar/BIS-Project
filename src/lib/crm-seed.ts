@@ -1,4 +1,10 @@
 import { withTotals, type DB } from "./crm-logic";
+import imgChair from "@/assets/products/office-chair.jpg";
+import imgDesk from "@/assets/products/standing-desk.jpg";
+import imgLaptop from "@/assets/products/laptop.jpg";
+import imgMouse from "@/assets/products/mouse.jpg";
+import imgPaper from "@/assets/products/paper.jpg";
+import imgMonitor from "@/assets/products/monitor.jpg";
 
 export const seed: DB = withTotals({
   customers: [
@@ -15,12 +21,36 @@ export const seed: DB = withTotals({
     { employee_id: 4, full_name: "Yerlan Bekov", position: "Sales Representative", email: "yerlan@company.kz" },
   ],
   products: [
-    { product_id: 1, name: "Office Chair Pro", category: "Furniture", price: 94500, stock_qty: 42 },
-    { product_id: 2, name: "Standing Desk", category: "Furniture", price: 210000, stock_qty: 8 },
-    { product_id: 3, name: "Laptop 14\"", category: "Electronics", price: 575000, stock_qty: 15 },
-    { product_id: 4, name: "Wireless Mouse", category: "Electronics", price: 14500, stock_qty: 120 },
-    { product_id: 5, name: "A4 Paper (box)", category: "Supplies", price: 12000, stock_qty: 5 },
-    { product_id: 6, name: "Monitor 27\"", category: "Electronics", price: 155000, stock_qty: 22 },
+    {
+      product_id: 1, name: "Office Chair Pro", category: "Furniture", price: 94500, stock_qty: 42,
+      image_url: imgChair, supplier_name: "Almaty Furniture Wholesale", cost_price: 62000,
+      description: "Ergonomic office chair with breathable mesh back, adjustable armrests and lumbar support. Suitable for long working hours.",
+    },
+    {
+      product_id: 2, name: "Standing Desk", category: "Furniture", price: 210000, stock_qty: 8,
+      image_url: imgDesk, supplier_name: "Almaty Furniture Wholesale", cost_price: 148000,
+      description: "Electric height-adjustable standing desk with wooden top, memory presets and quiet dual-motor lift. 140 × 70 cm.",
+    },
+    {
+      product_id: 3, name: "Laptop 14\"", category: "Electronics", price: 575000, stock_qty: 15,
+      image_url: imgLaptop, supplier_name: "TechDistrib KZ", cost_price: 460000,
+      description: "Lightweight 14-inch laptop with Full HD display, 16 GB RAM and 512 GB SSD. Ideal for office work and travel.",
+    },
+    {
+      product_id: 4, name: "Wireless Mouse", category: "Electronics", price: 14500, stock_qty: 120,
+      image_url: imgMouse, supplier_name: "TechDistrib KZ", cost_price: 8200,
+      description: "Compact wireless mouse with silent clicks, ergonomic grip and up to 12 months of battery life.",
+    },
+    {
+      product_id: 5, name: "A4 Paper (box)", category: "Supplies", price: 12000, stock_qty: 5,
+      image_url: imgPaper, supplier_name: "OfficeSnab Astana", cost_price: 8400,
+      description: "Box of 5 reams of A4 office paper, 80 g/m², 500 sheets per ream. Suitable for copy, print, fax and laser.",
+    },
+    {
+      product_id: 6, name: "Monitor 27\"", category: "Electronics", price: 155000, stock_qty: 22,
+      image_url: imgMonitor, supplier_name: "TechDistrib KZ", cost_price: 112000,
+      description: "27-inch Full HD monitor with thin bezels, height-adjustable stand and low-blue-light mode.",
+    },
   ],
   orders: [
     { order_id: 1, order_date: "2026-10-20", status: "Paid", customer_id: 1, employee_id: 1, payment_method: "Kaspi", total_amount: 0 },
