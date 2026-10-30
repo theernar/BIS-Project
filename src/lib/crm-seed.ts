@@ -69,4 +69,5 @@ export const seed: DB = withTotals({
     { order_item_id: 7, order_id: 5, product_id: 4, quantity: 25, unit_price: 14500 },
     { order_item_id: 8, order_id: 5, product_id: 1, quantity: 5, unit_price: 94500 },
   ],
+  defects: [],
 });

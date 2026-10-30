@@ -11,6 +11,8 @@ const listeners = new Set<() => void>();
 function migrate(db: DB): DB {
   return {
     ...db,
+    defects: db.defects ?? [],
+    employees: db.employees.map((e) => ({ ...e, seller_code: e.seller_code ?? seed.employees.find((s) => s.employee_id === e.employee_id)?.seller_code })),
     products: db.products.map((p) => {
       const s = seed.products.find((s) => s.product_id === p.product_id);
       return {
