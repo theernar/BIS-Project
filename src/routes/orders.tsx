@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDB } from "@/lib/crm-store";
-import { money, orderTotal, ORDER_STATUSES, type Order, type OrderStatus } from "@/lib/crm-logic";
+import { isLocked, money, orderTotal, ORDER_STATUSES, PAYMENT_METHODS, type PaymentMethod, type Order, type OrderStatus } from "@/lib/crm-logic";
 import { deleteItem, deleteOrder, saveItem, saveOrder } from "@/lib/crm-actions";
 
 export const Route = createFileRoute("/orders")({
@@ -50,10 +50,11 @@ function OrdersPage() {
           { key: "status", label: "Status", type: "select", options: ORDER_STATUSES.map((s) => ({ value: s, label: s })) },
           { key: "customer_id", label: "Customer", type: "select", options: db.customers.map((c) => ({ value: String(c.customer_id), label: c.company_name })) },
           { key: "employee_id", label: "Employee", type: "select", options: db.employees.map((e) => ({ value: String(e.employee_id), label: e.full_name })) },
+          { key: "payment_method", label: "Payment method", type: "select", options: PAYMENT_METHODS.map((m) => ({ value: m, label: m })) },
         ]}
-        defaults={() => ({ order_date: new Date().toISOString().slice(0, 10), status: "New", customer_id: "", employee_id: "" })}
+        defaults={() => ({ order_date: new Date().toISOString().slice(0, 10), status: "New", customer_id: "", employee_id: "", payment_method: "Cash" })}
         onSave={(v, id) =>
-          saveOrder({ order_date: v.order_date, status: v.status as OrderStatus, customer_id: Number(v.customer_id), employee_id: Number(v.employee_id) }, id)
+          saveOrder({ order_date: v.order_date, status: v.status as OrderStatus, customer_id: Number(v.customer_id), employee_id: Number(v.employee_id), payment_method: (v.payment_method || null) as PaymentMethod | null }, id)
         }
         onDelete={deleteOrder}
         extraActions={(o) => (
@@ -73,7 +74,7 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
   const [qty, setQty] = useState("1");
   const order = db.orders.find((o) => o.order_id === orderId);
   const items = db.order_items.filter((i) => i.order_id === orderId);
-  const locked = order?.status === "Paid" || order?.status === "Cancelled";
+  const locked = order ? isLocked(order.status) : false;
 
   const add = () => {
     if (!order) return;
