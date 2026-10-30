@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { withTotals, type DB } from "./crm-logic";
 import { seed } from "./crm-seed";
 
-const KEY = "crm-erp-db-v1";
+const KEY = "crm-erp-db-v2";
 let state: DB = seed;
 let loaded = false;
 const listeners = new Set<() => void>();
