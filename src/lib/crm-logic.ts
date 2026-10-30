@@ -1,5 +1,5 @@
 export type Customer = { customer_id: number; company_name: string; email: string; city: string };
-export type Employee = { employee_id: number; full_name: string; position: string; email: string };
+export type Employee = { employee_id: number; full_name: string; position: string; email: string; seller_code?: string };
 export type Product = {
   product_id: number;
   name: string;
@@ -32,7 +32,71 @@ export type DB = {
   products: Product[];
   orders: Order[];
   order_items: OrderItem[];
+  defects: Defect[];
 };
+
+export type Defect = {
+  defect_id: number;
+  product_id: number;
+  quantity: number;
+  reason: string;
+  cost_price: number;
+  employee_id: number;
+  reported_date: string;
+};
+
+export const defectLoss = (d: Defect) => d.quantity * d.cost_price;
+
+/** Registers defective units: removes them from sellable stock, loss = purchase price × quantity. */
+export function registerDefect(db: DB, v: Omit<Defect, "defect_id" | "cost_price">): { db: DB } | { error: string } {
+  const p = db.products.find((p) => p.product_id === v.product_id);
+  if (!p) return { error: "Select a product" };
+  if (!db.employees.some((e) => e.employee_id === v.employee_id)) return { error: "Select the employee who registered it" };
+  if (!Number.isInteger(v.quantity) || v.quantity <= 0) return { error: "Quantity must be a positive whole number" };
+  if (v.quantity > p.stock_qty) return { error: `Only ${p.stock_qty} of "${p.name}" in stock` };
+  if (!v.reason.trim()) return { error: "Enter the reason for damage" };
+  const d: Defect = { ...v, reason: v.reason.trim(), cost_price: p.cost_price, defect_id: nextId(db.defects, "defect_id") };
+  return {
+    db: { ...db, defects: [...db.defects, d], products: db.products.map((x) => (x.product_id === p.product_id ? { ...x, stock_qty: x.stock_qty - v.quantity } : x)) },
+  };
+}
+
+/** Deletes a defect record and returns its units to stock. */
+export function removeDefect(db: DB, id: number): DB {
+  const d = db.defects.find((x) => x.defect_id === id);
+  if (!d) return db;
+  return { ...db, defects: db.defects.filter((x) => x.defect_id !== id), products: db.products.map((p) => (p.product_id === d.product_id ? { ...p, stock_qty: p.stock_qty + d.quantity } : p)) };
+}
+
+/** Monthly stats from Paid orders; optional employee filter. */
+export function monthStats(db: DB, month: string, employeeId?: number) {
+  const paid = db.orders.filter((o) => o.status === "Paid" && o.order_date.slice(0, 7) === month && (employeeId === undefined || o.employee_id === employeeId));
+  const ids = new Set(paid.map((o) => o.order_id));
+  const revenue = paid.reduce((t, o) => t + orderTotal(db, o.order_id), 0);
+  const byEmp = new Map<number, number>();
+  for (const o of paid) byEmp.set(o.employee_id, (byEmp.get(o.employee_id) ?? 0) + orderTotal(db, o.order_id));
+  const prod = new Map<number, { qty: number; revenue: number }>();
+  for (const i of db.order_items) {
+    if (!ids.has(i.order_id)) continue;
+    const c = prod.get(i.product_id) ?? { qty: 0, revenue: 0 };
+    prod.set(i.product_id, { qty: c.qty + i.quantity, revenue: c.revenue + i.quantity * i.unit_price });
+  }
+  const topEmp = [...byEmp.entries()].sort((a, b) => b[1] - a[1])[0];
+  const products = [...prod.entries()].map(([product_id, v]) => ({ product_id, ...v })).sort((a, b) => b.qty - a.qty);
+  return { paid, revenue, count: paid.length, bestSeller: topEmp ? { employee_id: topEmp[0], amount: topEmp[1] } : null, products };
+}
+
+/** Revenue per day of the month (1..daysInMonth). */
+export function dailySeries(db: DB, month: string, employeeId?: number) {
+  const [y, m] = month.split("-").map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const out = Array.from({ length: days }, (_, i) => ({ date: `${month}-${String(i + 1).padStart(2, "0")}`, day: i + 1, amount: 0 }));
+  for (const o of monthStats(db, month, employeeId).paid) out[Number(o.order_date.slice(8, 10)) - 1].amount += orderTotal(db, o.order_id);
+  return out;
+}
+
+/** Commission rate for seller earnings. null = not configured (earnings are not shown). */
+export const SELLER_COMMISSION_RATE: number | null = null;
 
 export const LOW_STOCK_THRESHOLD = 10;
 
@@ -109,6 +173,7 @@ export const money = (n: number) =>
 /** Recomputes the stored total_amount of every order from its items. */
 export const withTotals = (db: DB): DB => ({
   ...db,
+  defects: db.defects ?? [],
   orders: db.orders.map((o) => ({ ...o, payment_method: o.payment_method ?? null, total_amount: orderTotal(db, o.order_id) })),
 });
 
