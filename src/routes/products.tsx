@@ -93,7 +93,9 @@ function ProductsPage() {
   const save = () => {
     if (!editing) return;
     const f = editing.form;
-    const fail = (msg: string) => toast.error(msg);
+    const fail = (msg: string): void => {
+      toast.error(msg);
+    };
     if (!f.name.trim()) return fail("Name is required");
     if (!f.category.trim()) return fail("Category is required");
     const price = Number(f.price);
