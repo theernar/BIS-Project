@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/crm/AppShell";
 import { Toaster } from "@/components/ui/sonner";
+import { LoginScreen } from "@/components/crm/LoginScreen";
+import { useSession } from "@/lib/session";
 
 function NotFoundComponent() {
   return (
@@ -117,13 +119,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const session = useSession();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AppShell>
-        <Outlet />
-      </AppShell>
+      {session === undefined ? (
+        <div className="min-h-screen bg-banner" />
+      ) : session ? (
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      ) : (
+        <LoginScreen />
+      )}
       <Toaster richColors position="top-center" />
     </QueryClientProvider>
   );

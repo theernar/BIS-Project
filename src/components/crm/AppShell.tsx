@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Boxes, Menu, X, RotateCcw } from "lucide-react";
+import { Boxes, Menu, X, RotateCcw, LogOut } from "lucide-react";
+import { setSession, useSession } from "@/lib/session";
 import { resetDB } from "@/lib/crm-store";
 import { toast } from "sonner";
 
@@ -12,13 +13,15 @@ const NAV = [
   { to: "/sales", label: "Sales" },
   { to: "/orders", label: "Orders" },
   { to: "/order-items", label: "Order Items" },
+  { to: "/defects", label: "Defective Products" },
 ] as const;
 
-const linkCls = "rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+const linkCls = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 const activeCls = "bg-primary text-primary-foreground hover:text-primary-foreground";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const session = useSession();
   const reset = () => {
     if (confirm("Reset all data to the sample dataset?")) {
       resetDB();
@@ -35,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span>Ordo<span className="text-muted-foreground">.crm</span></span>
           </Link>
-          <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft lg:flex">
+          <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft xl:flex">
             {NAV.map((n) => (
               <Link key={n.to} to={n.to} className={linkCls} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {n.label}
@@ -46,15 +49,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button onClick={reset} title="Reset sample data" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
               <RotateCcw className="h-4 w-4" />
             </button>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground">A</span>
-            <button onClick={() => setOpen(!open)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card lg:hidden" aria-label="Menu">
+            <Link to="/profile" title="My account" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
+              {session?.full_name?.[0] ?? "S"}
+            </Link>
+            <button onClick={() => setSession(null)} title="Log out" aria-label="Log out" className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
+              <LogOut className="h-4 w-4" />
+            </button>
+            <button onClick={() => setOpen(!open)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card xl:hidden" aria-label="Menu">
               {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 lg:hidden">
-            {NAV.map((n) => (
+          <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 xl:hidden">
+            {[...NAV, { to: "/profile", label: "My account" } as const].map((n) => (
               <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className={linkCls + " text-center"} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {n.label}
               </Link>
