@@ -27,9 +27,11 @@ type Props<T> = {
   searchText: (r: T) => string;
   filter?: Filter<T>;
   defaults?: () => Record<string, string>;
-  onChange?: (form: Record<string, string>, key: string) => Record<string, string>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onChange?: (form: any, key: string) => Record<string, string>;
   /** Return error message or null on success. */
-  onSave: (values: Record<string, string>, id?: number) => string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onSave: (values: any, id?: number) => string | null;
   onDelete: (id: number) => string | null;
   extraActions?: (r: T) => ReactNode;
   banner?: ReactNode;
