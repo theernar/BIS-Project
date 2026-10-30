@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import type { DB } from "./crm-logic";
+import { withTotals, type DB } from "./crm-logic";
 import { seed } from "./crm-seed";
 
-const KEY = "crm-erp-db-v1";
+const KEY = "crm-erp-db-v2";
 let state: DB = seed;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -12,7 +12,7 @@ function load() {
   loaded = true;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) state = JSON.parse(raw);
+    if (raw) state = withTotals(JSON.parse(raw));
   } catch {
     /* ignore */
   }
@@ -24,9 +24,9 @@ export function getDB() {
 }
 
 export function setDB(next: DB) {
-  state = next;
+  state = withTotals(next);
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* ignore */
   }

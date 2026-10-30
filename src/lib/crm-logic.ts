@@ -1,9 +1,19 @@
 export type Customer = { customer_id: number; company_name: string; email: string; city: string };
 export type Employee = { employee_id: number; full_name: string; position: string; email: string };
 export type Product = { product_id: number; name: string; category: string; price: number; stock_qty: number };
-export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled";
-export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled"];
-export type Order = { order_id: number; order_date: string; status: OrderStatus; customer_id: number; employee_id: number };
+export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunded";
+export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];
+export type PaymentMethod = "Cash" | "Card" | "Bank Transfer" | "Kaspi";
+export const PAYMENT_METHODS: PaymentMethod[] = ["Cash", "Card", "Bank Transfer", "Kaspi"];
+export type Order = {
+  order_id: number;
+  order_date: string;
+  status: OrderStatus;
+  customer_id: number;
+  employee_id: number;
+  payment_method: PaymentMethod | null;
+  total_amount: number;
+};
 export type OrderItem = { order_item_id: number; order_id: number; product_id: number; quantity: number; unit_price: number };
 
 export type DB = {
@@ -67,7 +77,7 @@ export function setOrderStatus(db: DB, orderId: number, status: OrderStatus): { 
 export function validateItem(db: DB, item: Omit<OrderItem, "order_item_id">, editingId?: number): string | null {
   const order = db.orders.find((o) => o.order_id === item.order_id);
   if (!order) return "Select an existing order";
-  if (order.status === "Paid" || order.status === "Cancelled") return `Cannot change items of a ${order.status} order`;
+  if (isLocked(order.status)) return `Cannot change items of a ${order.status} order`;
   const p = db.products.find((p) => p.product_id === item.product_id);
   if (!p) return "Select an existing product";
   if (!(item.quantity > 0) || !Number.isInteger(item.quantity)) return "Quantity must be a positive whole number";
@@ -84,4 +94,85 @@ export const nextId = <T,>(rows: T[], key: keyof T) =>
   rows.reduce((m, r) => Math.max(m, Number(r[key])), 0) + 1;
 
 export const money = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(n);
+  `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n)} ₸`;
+
+/** Recomputes the stored total_amount of every order from its items. */
+export const withTotals = (db: DB): DB => ({
+  ...db,
+  orders: db.orders.map((o) => ({ ...o, payment_method: o.payment_method ?? null, total_amount: orderTotal(db, o.order_id) })),
+});
+
+const LOCKED: OrderStatus[] = ["Paid", "Cancelled", "Refunded"];
+export const isLocked = (s: OrderStatus) => LOCKED.includes(s);
+
+export type SaleInput = {
+  product_id: number;
+  quantity: number;
+  customer_id: number;
+  employee_id: number;
+  unit_price: number;
+  payment_method: PaymentMethod;
+  sale_date: string;
+};
+
+/** Registers a completed sale as a Paid order with one item; deducts stock. */
+export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: DB; order_id: number } | { error: string } {
+  if (!db.customers.some((c) => c.customer_id === s.customer_id)) return { error: "Select an existing customer" };
+  if (!db.employees.some((e) => e.employee_id === s.employee_id)) return { error: "Select a seller" };
+  const p = db.products.find((p) => p.product_id === s.product_id);
+  if (!p) return { error: "Select a product" };
+  if (!Number.isInteger(s.quantity) || s.quantity <= 0) return { error: "Quantity must be a positive whole number" };
+  if (!(s.unit_price > 0)) return { error: "Selling price must be greater than 0" };
+  if (!PAYMENT_METHODS.includes(s.payment_method)) return { error: "Select a payment method" };
+
+  let base = db;
+  if (editOrderId !== undefined) {
+    const old = db.orders.find((o) => o.order_id === editOrderId);
+    if (!old) return { error: "Sale not found" };
+    if (old.status !== "Paid") return { error: `Cannot edit a ${old.status.toLowerCase()} sale` };
+    const r = setOrderStatus(db, editOrderId, "Cancelled"); // temporarily restore stock
+    if ("error" in r) return r;
+    base = { ...r.db, order_items: r.db.order_items.filter((i) => i.order_id !== editOrderId), orders: r.db.orders.filter((o) => o.order_id !== editOrderId) };
+  }
+  const prod = base.products.find((x) => x.product_id === s.product_id)!;
+  if (prod.stock_qty < s.quantity) return { error: `Insufficient stock for "${prod.name}": only ${prod.stock_qty} available` };
+
+  const order_id = editOrderId ?? nextId(db.orders, "order_id");
+  const order: Order = {
+    order_id, order_date: s.sale_date, status: "New", customer_id: s.customer_id, employee_id: s.employee_id,
+    payment_method: s.payment_method, total_amount: s.quantity * s.unit_price,
+  };
+  const withOrder: DB = {
+    ...base,
+    orders: [...base.orders, order].sort((a, b) => a.order_id - b.order_id),
+    order_items: [...base.order_items, { order_item_id: nextId(db.order_items, "order_item_id"), order_id, product_id: s.product_id, quantity: s.quantity, unit_price: s.unit_price }],
+  };
+  const r = setOrderStatus(withOrder, order_id, "Paid");
+  if ("error" in r) return r;
+  return { db: withTotals(r.db), order_id };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function finance(db: DB, now = today()) {
+  const paid = db.orders.filter((o) => o.status === "Paid");
+  const sum = (os: Order[]) => os.reduce((t, o) => t + orderTotal(db, o.order_id), 0);
+  const qty = new Map<number, { qty: number; revenue: number }>();
+  for (const i of db.order_items) {
+    if (!paid.some((o) => o.order_id === i.order_id)) continue;
+    const cur = qty.get(i.product_id) ?? { qty: 0, revenue: 0 };
+    qty.set(i.product_id, { qty: cur.qty + i.quantity, revenue: cur.revenue + i.quantity * i.unit_price });
+  }
+  const best = [...qty.entries()]
+    .map(([pid, v]) => ({ product_id: pid, name: db.products.find((p) => p.product_id === pid)?.name ?? `#${pid}`, ...v }))
+    .sort((a, b) => b.qty - a.qty)
+    .slice(0, 5);
+  return {
+    totalRevenue: sum(paid),
+    todayRevenue: sum(paid.filter((o) => o.order_date === now)),
+    todayCount: paid.filter((o) => o.order_date === now).length,
+    monthRevenue: sum(paid.filter((o) => o.order_date.slice(0, 7) === now.slice(0, 7))),
+    salesCount: paid.length,
+    best,
+  };
+}

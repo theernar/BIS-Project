@@ -213,4 +213,4 @@ export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?:
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${t}`}>{children}</span>;
 }
 
-export const statusTone = { New: "info", Processing: "warning", Paid: "success", Cancelled: "destructive" } as const;
+export const statusTone = { New: "info", Processing: "warning", Paid: "success", Cancelled: "destructive", Refunded: "muted" } as const;
