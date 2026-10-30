@@ -15,6 +15,8 @@ import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
 export const Route = createFileRoute("/sales")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Sales — Ordo CRM" },
       { name: "description", content: "Register completed sales in KZT and browse sales history." },
       { property: "og:title", content: "Sales — Ordo CRM" },

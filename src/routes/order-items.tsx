@@ -7,6 +7,8 @@ import { deleteItem, saveItem } from "@/lib/crm-actions";
 export const Route = createFileRoute("/order-items")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Order Items — Ordo CRM" },
       { name: "description", content: "Line items across all orders with automatic totals." },
       { property: "og:title", content: "Order Items — Ordo CRM" },

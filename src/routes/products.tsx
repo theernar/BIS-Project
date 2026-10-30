@@ -15,6 +15,8 @@ import { isLowStock, LOW_STOCK_THRESHOLD, money, nextId, type Product } from "@/
 export const Route = createFileRoute("/products")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Products & Inventory — Ordo CRM" },
       { name: "description", content: "Marketplace-style product catalog with images, prices, suppliers and stock tracking." },
       { property: "og:title", content: "Products & Inventory — Ordo CRM" },

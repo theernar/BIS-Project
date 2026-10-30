@@ -16,6 +16,8 @@ import { useSession } from "@/lib/session";
 export const Route = createFileRoute("/defects")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Defective Products — Ordo CRM" },
       { name: "description", content: "Track damaged and unsellable products, removed stock and financial losses." },
       { property: "og:title", content: "Defective Products — Ordo CRM" },
