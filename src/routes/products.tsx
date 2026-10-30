@@ -93,14 +93,15 @@ function ProductsPage() {
   const save = () => {
     if (!editing) return;
     const f = editing.form;
-    if (!f.name.trim()) return toast.error("Name is required");
-    if (!f.category.trim()) return toast.error("Category is required");
+    const fail = (msg: string) => toast.error(msg);
+    if (!f.name.trim()) return fail("Name is required");
+    if (!f.category.trim()) return fail("Category is required");
     const price = Number(f.price);
     const cost = f.cost_price === "" ? 0 : Number(f.cost_price);
     const qty = Number(f.stock_qty === "" ? "0" : f.stock_qty);
-    if (!(price >= 0)) return toast.error("Selling price must be 0 or more");
-    if (!(cost >= 0)) return toast.error("Purchase price must be 0 or more");
-    if (!Number.isInteger(qty) || qty < 0) return toast.error("Stock must be a whole number ≥ 0");
+    if (!(price >= 0)) return fail("Selling price must be 0 or more");
+    if (!(cost >= 0)) return fail("Purchase price must be 0 or more");
+    if (!Number.isInteger(qty) || qty < 0) return fail("Stock must be a whole number ≥ 0");
 
     const d = getDB();
     const row = {
