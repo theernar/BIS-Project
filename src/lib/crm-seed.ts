@@ -15,7 +15,7 @@ export const seed: DB = withTotals({
     { customer_id: 5, company_name: "Syr Darya Agro", email: "contact@syragro.kz", city: "Kyzylorda" },
   ],
   employees: [
-    { employee_id: 1, full_name: "Aigerim Sadykova", position: "Sales Manager", email: "aigerim@company.kz" },
+    { employee_id: 1, full_name: "Aigerim Sadykova", position: "Sales Manager", email: "aigerim@company.kz", seller_code: "24B032169" },
     { employee_id: 2, full_name: "Daniyar Omarov", position: "Account Executive", email: "daniyar@company.kz" },
     { employee_id: 3, full_name: "Madina Akhmetova", position: "Warehouse Lead", email: "madina@company.kz" },
     { employee_id: 4, full_name: "Yerlan Bekov", position: "Sales Representative", email: "yerlan@company.kz" },
@@ -69,4 +69,5 @@ export const seed: DB = withTotals({
     { order_item_id: 7, order_id: 5, product_id: 4, quantity: 25, unit_price: 14500 },
     { order_item_id: 8, order_id: 5, product_id: 1, quantity: 5, unit_price: 94500 },
   ],
+  defects: [],
 });

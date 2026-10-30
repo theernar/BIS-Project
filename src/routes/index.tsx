@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Boxes, Building2, Coins, ShoppingCart, TrendingUp, Users } from "lucide-react";
 import { useDB } from "@/lib/crm-store";
-import { finance, inventoryValue, isLowStock, money, orderTotal } from "@/lib/crm-logic";
+import { monthStats, finance, inventoryValue, isLowStock, money, orderTotal } from "@/lib/crm-logic";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { PageHeader } from "@/components/crm/AppShell";
+import { SalesChart } from "@/components/crm/SalesChart";
+import { Award, CalendarDays, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -21,6 +23,11 @@ export const Route = createFileRoute("/")({
 function Dashboard() {
   const db = useDB();
   const fin = finance(db);
+  const month = new Date().toISOString().slice(0, 7);
+  const ms = monthStats(db, month);
+  const bestEmp = ms.bestSeller && db.employees.find((e) => e.employee_id === ms.bestSeller!.employee_id);
+  const topP = ms.products[0];
+  const topProd = topP && db.products.find((p) => p.product_id === topP.product_id);
   const stats = [
     { label: "Total Customers", value: db.customers.length, icon: Building2, bg: "pastel-1", to: "/customers" },
     { label: "Total Employees", value: db.employees.length, icon: Users, bg: "pastel-2", to: "/employees" },
@@ -43,6 +50,29 @@ function Dashboard() {
           </Button>
         }
       />
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-2 grid h-9 w-9 place-items-center rounded-xl"><CalendarDays className="h-4 w-4 text-foreground" /></span>Monthly Revenue</div>
+          <p className="truncate text-3xl font-extrabold tracking-tight">{money(ms.revenue)}</p>
+          <p className="text-xs text-muted-foreground">{ms.count} paid sales this month</p>
+        </div>
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-3 grid h-9 w-9 place-items-center rounded-xl"><Award className="h-4 w-4 text-foreground" /></span>Best Seller of the Month</div>
+          <p className="truncate text-xl font-extrabold">{bestEmp?.full_name ?? "No sales yet"}</p>
+          <p className="text-sm font-semibold text-primary">{ms.bestSeller ? money(ms.bestSeller.amount) : "—"}</p>
+        </div>
+        <div className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
+          {topProd?.image_url ? <img src={topProd.image_url} alt={topProd.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" /> : <span className="pastel-4 grid h-20 w-20 shrink-0 place-items-center rounded-2xl"><Package className="h-6 w-6" /></span>}
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Top-Selling Product</p>
+            <p className="truncate text-lg font-extrabold">{topProd?.name ?? "No sales yet"}</p>
+            <p className="text-sm font-semibold text-primary">{topP ? `${topP.qty} sold this month` : "—"}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-8"><SalesChart db={db} month={month} title="Daily Sales — this month" /></div>
+
       <section className="mb-8 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <div className="mb-4 flex items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><TrendingUp className="h-4 w-4" /></span>
