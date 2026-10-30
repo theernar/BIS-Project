@@ -55,3 +55,22 @@ describe("sales", () => {
     expect(e.db.products.find((p) => p.product_id === 4)!.stock_qty).toBe(110);
   });
 });
+
+import { registerDefect, defectLoss, monthStats } from "./crm-logic";
+describe("defects", () => {
+  it("removes defective units from stock and computes loss = cost × qty", () => {
+    const r = registerDefect(seed, { product_id: 1, quantity: 3, reason: "Broken leg", employee_id: 1, reported_date: "2026-10-30" });
+    if ("error" in r) throw new Error(r.error);
+    expect(r.db.products.find((p) => p.product_id === 1)!.stock_qty).toBe(39);
+    expect(defectLoss(r.db.defects[0])).toBe(3 * 62000);
+  });
+  it("rejects more defective units than in stock", () => {
+    expect("error" in registerDefect(seed, { product_id: 2, quantity: 9, reason: "x", employee_id: 1, reported_date: "2026-10-30" })).toBe(true);
+  });
+  it("does not count defects as revenue", () => {
+    const m = seed.orders[0].order_date.slice(0, 7);
+    const r = registerDefect(seed, { product_id: 1, quantity: 1, reason: "x", employee_id: 1, reported_date: m + "-01" });
+    if ("error" in r) throw new Error(r.error);
+    expect(monthStats(r.db, m).revenue).toBe(monthStats(seed, m).revenue);
+  });
+});
