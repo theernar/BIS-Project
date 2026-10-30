@@ -65,9 +65,9 @@ export function EntityPage<T>(p: Props<T>) {
   const save = () => {
     if (!editing) return;
     const missing = p.fields.find((f) => !editing.form[f.key]?.trim());
-    if (missing) return toast.error(`${missing.label} is required`);
+    if (missing) { toast.error(`${missing.label} is required`); return; }
     const err = p.onSave(editing.form, editing.id);
-    if (err) return toast.error(err);
+    if (err) { toast.error(err); return; }
     toast.success(`${p.singular} ${editing.id ? "updated" : "created"}`);
     setEditing(null);
   };

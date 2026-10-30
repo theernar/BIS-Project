@@ -78,9 +78,9 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
   const add = () => {
     if (!order) return;
     const p = db.products.find((p) => String(p.product_id) === pid);
-    if (!p) return toast.error("Select a product");
+    if (!p) { toast.error("Select a product"); return; }
     const err = saveItem({ order_id: order.order_id, product_id: p.product_id, quantity: Number(qty), unit_price: p.price });
-    if (err) return toast.error(err);
+    if (err) { toast.error(err); return; }
     toast.success(`${p.name} added`);
     setPid("");
     setQty("1");
