@@ -15,6 +15,7 @@ import { Route as EmployeesRouteImport } from './routes/employees'
 import { Route as OrderItemsRouteImport } from './routes/order-items'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ProductsRouteImport } from './routes/products'
+import { Route as SalesRouteImport } from './routes/sales'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const ProductsRoute = ProductsRouteImport.update({
   path: '/products',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SalesRoute = SalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
+  '/sales': typeof SalesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
+  '/sales': typeof SalesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,14 +79,27 @@ export interface FileRoutesById {
   '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
+  '/sales': typeof SalesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/customers' | '/employees' | '/order-items' | '/orders' | '/products'
+    | '/'
+    | '/customers'
+    | '/employees'
+    | '/order-items'
+    | '/orders'
+    | '/products'
+    | '/sales'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/customers' | '/employees' | '/order-items' | '/orders' | '/products'
+    | '/'
+    | '/customers'
+    | '/employees'
+    | '/order-items'
+    | '/orders'
+    | '/products'
+    | '/sales'
   id:
     | '__root__'
     | '/'
@@ -87,6 +108,7 @@ export interface FileRouteTypes {
     | '/order-items'
     | '/orders'
     | '/products'
+    | '/sales'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -96,6 +118,7 @@ export interface RootRouteChildren {
   OrderItemsRoute: typeof OrderItemsRoute
   OrdersRoute: typeof OrdersRoute
   ProductsRoute: typeof ProductsRoute
+  SalesRoute: typeof SalesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -142,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sales': {
+      id: '/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof SalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -152,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrderItemsRoute: OrderItemsRoute,
   OrdersRoute: OrdersRoute,
   ProductsRoute: ProductsRoute,
+  SalesRoute: SalesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

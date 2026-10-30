@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Boxes, Building2, Coins, ShoppingCart, TrendingUp, Users } from "lucide-react";
 import { useDB } from "@/lib/crm-store";
-import { inventoryValue, isLowStock, money, orderTotal } from "@/lib/crm-logic";
+import { finance, inventoryValue, isLowStock, money, orderTotal } from "@/lib/crm-logic";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { PageHeader } from "@/components/crm/AppShell";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 
 function Dashboard() {
   const db = useDB();
-  const revenue = db.orders.filter((o) => o.status === "Paid").reduce((s, o) => s + orderTotal(db, o.order_id), 0);
+  const fin = finance(db);
   const stats = [
     { label: "Total Customers", value: db.customers.length, icon: Building2, bg: "pastel-1", to: "/customers" },
     { label: "Total Employees", value: db.employees.length, icon: Users, bg: "pastel-2", to: "/employees" },
@@ -39,15 +39,39 @@ function Dashboard() {
         title="Dashboard"
         action={
           <Button asChild variant="lime" size="lg" className="rounded-full">
-            <Link to="/orders">+ New order</Link>
+            <Link to="/sales">+ New sale</Link>
           </Button>
         }
       />
-      <Link to="/orders" className="mb-8 flex items-center gap-3 rounded-3xl border border-border bg-banner px-5 py-4 shadow-soft">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><TrendingUp className="h-4 w-4" /></span>
-        <span className="min-w-0 flex-1 truncate font-semibold">Paid revenue: {money(revenue)}</span>
-        <ArrowRight className="h-4 w-4 shrink-0" />
-      </Link>
+      <section className="mb-8 rounded-3xl border border-border bg-banner p-5 shadow-soft">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><TrendingUp className="h-4 w-4" /></span>
+          <h2 className="min-w-0 flex-1 truncate font-bold">Total Budget & Revenue</h2>
+          <Link to="/sales" className="flex shrink-0 items-center gap-1 text-sm font-medium">Sales <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {[
+            ["Total Revenue", money(fin.totalRevenue)],
+            ["Today's Sales", `${money(fin.todayRevenue)} · ${fin.todayCount}`],
+            ["Monthly Revenue", money(fin.monthRevenue)],
+            ["Number of Sales", fin.salesCount],
+          ].map(([k, v]) => (
+            <div key={String(k)} className="rounded-2xl bg-card/80 p-4">
+              <p className="text-xs text-muted-foreground">{k}</p>
+              <p className="truncate text-lg font-extrabold tracking-tight sm:text-xl">{v}</p>
+            </div>
+          ))}
+          <div className="col-span-2 rounded-2xl bg-card/80 p-4 lg:col-span-1">
+            <p className="mb-1 text-xs text-muted-foreground">Best-Selling Products</p>
+            <ol className="space-y-0.5 text-sm">
+              {fin.best.slice(0, 3).map((b, i) => (
+                <li key={b.product_id} className="flex justify-between gap-2"><span className="truncate">{i + 1}. {b.name}</span><b className="shrink-0">{b.qty}</b></li>
+              ))}
+              {fin.best.length === 0 && <li className="text-muted-foreground">No paid sales yet</li>}
+            </ol>
+          </div>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {stats.map((s) => (
