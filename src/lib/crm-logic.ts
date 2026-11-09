@@ -1,3 +1,5 @@
+import type { ProcurementGroup, StockMovement } from "./procurement-logic";
+
 export type Customer = { customer_id: number; company_name: string; email: string; city: string };
 export type Employee = { employee_id: number; full_name: string; position: string; email: string; seller_code?: string };
 export type Product = {
@@ -36,6 +38,8 @@ export type DB = {
   orders: Order[];
   order_items: OrderItem[];
   defects: Defect[];
+  procurements?: ProcurementGroup[];
+  stock_movements?: StockMovement[];
 };
 
 export type Defect = {
