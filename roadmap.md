@@ -1,6 +1,6 @@
 # PWA conversion
-- [ ] Replace Orders with dated multi-product procurement groups, delivery tracking, and delta-based stock updates.
-- [ ] Test procurement rules and verify catalog/partial-delivery flows on desktop and mobile.
+- [x] Replace Orders with dated multi-product procurement groups, delivery tracking, and delta-based stock updates.
+- [x] Test procurement rules and verify catalog/partial-delivery flows on desktop and mobile.
 - [x] Update navigation and dashboard; remove customer and order-item management from the frontend.
 - [x] Show today's paid sales and their dynamic total; use a vertical dashboard bar chart.
 - [x] Replace product detail popups with a dedicated page and verify desktop/mobile flows.
