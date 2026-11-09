@@ -122,6 +122,10 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
       toast.error("Тауар сату тарихында қолданылғандықтан, оны жоюға болмайды");
       return;
     }
+    if (d.procurements?.some((g) => g.lines.some((l) => l.product_id === p.product_id))) {
+      toast.error("Тауар толықтыру тапсырысында қолданылғандықтан, оны жоюға болмайды");
+      return;
+    }
     setDB({ ...d, products: d.products.filter((x) => x.product_id !== p.product_id) });
     if (productId) void navigate({ to: "/products" });
     toast.success("Тауар жойылды");

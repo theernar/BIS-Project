@@ -10,7 +10,8 @@
 <!-- LOVABLE:END -->
 
 - Seller sign-in: seller IDs are validated by the `loginSeller` server function (src/lib/auth.functions.ts); the browser only stores the returned session. Why: keep seller accounts out of browser code.
-- Business data (incl. defect records) lives in the browser store (src/lib/crm-store.ts); rules live in src/lib/crm-logic.ts with tests. Why: no backend database is enabled yet.
+- Business data lives in the browser store; replenishment rules and its mutation adapter are separate from legacy sales rules. Why: preserve sales history and keep procurement ready for a future database adapter; the connected database is not yet used by the app.
+- Procurement receipt totals are cumulative; update stock only by the difference and append a before/after audit entry in the same store mutation. Why: repeated saves and delivery corrections must not duplicate inventory.
 - Offline shell uses vite-plugin-pwa generateSW with NetworkFirst navigations and precached hashed assets; registration only occurs through src/lib/pwa.ts after hydration with preview, iframe, and kill-switch guards. Why: offline access must not stale-cache editor previews or server calls.
 - Financial mutations go through crm-actions and reject offline requests without a queue; reconnect only restores connectivity. Why: the existing browser store has no server synchronization or transaction confirmation.
 - Keep legacy customer and order-line records internally for historical sales and stock calculations, but expose no customer or order-line management UI. Why: removing frontend sections must not erase financial history.

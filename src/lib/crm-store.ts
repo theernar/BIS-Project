@@ -12,6 +12,8 @@ function migrate(db: DB): DB {
   return {
     ...db,
     defects: db.defects ?? [],
+    procurements: db.procurements ?? [],
+    stock_movements: db.stock_movements ?? [],
     employees: db.employees.map((e) => {
       const code = e.seller_code ?? seed.employees.find((s) => s.employee_id === e.employee_id)?.seller_code;
       return code ? { ...e, seller_code: code } : e;
