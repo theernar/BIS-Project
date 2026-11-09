@@ -7,14 +7,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
-  { to: "/", label: "Dashboard" },
-  { to: "/customers", label: "Customers" },
-  { to: "/employees", label: "Employees" },
-  { to: "/products", label: "Products" },
-  { to: "/sales", label: "Sales" },
-  { to: "/orders", label: "Orders" },
-  { to: "/order-items", label: "Order Items" },
-  { to: "/defects", label: "Defective Products" },
+  { to: "/", label: "Басты бет" },
+  { to: "/customers", label: "Клиенттер" },
+  { to: "/employees", label: "Қызметкерлер" },
+  { to: "/products", label: "Тауарлар" },
+  { to: "/sales", label: "Сатулар" },
+  { to: "/orders", label: "Тапсырыстар" },
+  { to: "/order-items", label: "Тапсырыс тауарлары" },
+  { to: "/defects", label: "Ақаулы тауарлар" },
 ] as const;
 
 const linkCls = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
@@ -24,9 +24,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const session = useSession();
   const reset = () => {
-    if (confirm("Reset all data to the sample dataset?")) {
+    if (confirm("Барлық деректерді үлгі деректерге қайтару керек пе?")) {
       resetDB();
-      toast.success("Sample data restored");
+      toast.success("Үлгі деректер қалпына келтірілді");
     }
   };
   return (
@@ -47,23 +47,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={reset} title="Reset sample data" aria-label="Reset sample data" className="shrink-0 rounded-full">
+            <Button variant="outline" size="icon" onClick={reset} title="Үлгі деректерді қалпына келтіру" aria-label="Үлгі деректерді қалпына келтіру" className="shrink-0 rounded-full">
               <RotateCcw className="h-4 w-4" />
             </Button>
-            <Link to="/profile" title="My account" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
+            <Link to="/profile" title="Менің аккаунтым" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
               {session?.full_name?.[0] ?? "S"}
             </Link>
-            <Button variant="outline" size="icon" onClick={() => setSession(null)} title="Log out" aria-label="Log out" className="shrink-0 rounded-full">
+            <Button variant="outline" size="icon" onClick={() => setSession(null)} title="Шығу" aria-label="Шығу" className="shrink-0 rounded-full">
               <LogOut className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => setOpen(!open)} className="shrink-0 rounded-full xl:hidden" aria-label="Menu" aria-expanded={open}>
+            <Button variant="outline" size="icon" onClick={() => setOpen(!open)} className="shrink-0 rounded-full xl:hidden" aria-label="Мәзір" aria-expanded={open}>
               {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </Button>
           </div>
         </div>
         {open && (
           <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 xl:hidden">
-            {[...NAV, { to: "/profile", label: "My account" } as const].map((n) => (
+            {[...NAV, { to: "/profile", label: "Менің аккаунтым" } as const].map((n) => (
               <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className={linkCls + " text-center"} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {n.label}
               </Link>

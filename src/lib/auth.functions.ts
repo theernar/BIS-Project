@@ -8,6 +8,6 @@ export const loginSeller = createServerFn({ method: "POST" })
       "24B032169": { employee_id: 1, full_name: "Aigerim Sadykova" },
     };
     const s = SELLERS[data.sellerId];
-    if (!s) return { ok: false as const, error: "Invalid Seller ID. Check the ID and try again." };
+    if (!s) return { ok: false as const, error: "Сатушы ID қате. ID-ді тексеріп, қайталап көріңіз." };
     return { ok: true as const, seller: { seller_id: data.sellerId, ...s } };
   });

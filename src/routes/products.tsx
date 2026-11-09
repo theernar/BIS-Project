@@ -17,10 +17,10 @@ export const Route = createFileRoute("/products")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Products & Inventory — Ordo CRM" },
-      { name: "description", content: "Marketplace-style product catalog with images, prices, suppliers and stock tracking." },
-      { property: "og:title", content: "Products & Inventory — Ordo CRM" },
-      { property: "og:description", content: "Marketplace-style product catalog with images, prices, suppliers and stock tracking." },
+      { title: "Тауарлар және қойма — Ordo CRM" },
+      { name: "description", content: "Суреттері, бағалары, жеткізушілері және қор есебі бар маркетплейс стиліндегі тауар каталогы." },
+      { property: "og:title", content: "Тауарлар және қойма — Ordo CRM" },
+      { property: "og:description", content: "Суреттері, бағалары, жеткізушілері және қор есебі бар маркетплейс стиліндегі тауар каталогы." },
     ],
   }),
   component: ProductsPage,
@@ -84,7 +84,7 @@ function ProductsPage() {
   const pickFile = (f: File | undefined) => {
     if (!f) return;
     if (f.size > 2 * 1024 * 1024) {
-      toast.error("Image is too large — please pick one under 2 MB");
+      toast.error("Сурет тым үлкен — 2 МБ-тан кіші сурет таңдаңыз");
       return;
     }
     const reader = new FileReader();
@@ -98,14 +98,14 @@ function ProductsPage() {
     const fail = (msg: string): void => {
       toast.error(msg);
     };
-    if (!f.name.trim()) return fail("Name is required");
-    if (!f.category.trim()) return fail("Category is required");
+    if (!f.name.trim()) return fail("Атауы міндетті");
+    if (!f.category.trim()) return fail("Санаты міндетті");
     const price = Number(f.price);
     const cost = f.cost_price === "" ? 0 : Number(f.cost_price);
     const qty = Number(f.stock_qty === "" ? "0" : f.stock_qty);
-    if (!(price >= 0)) return fail("Selling price must be 0 or more");
-    if (!(cost >= 0)) return fail("Purchase price must be 0 or more");
-    if (!Number.isInteger(qty) || qty < 0) return fail("Stock must be a whole number ≥ 0");
+    if (!(price >= 0)) return fail("Сату бағасы 0 немесе одан көп болуы керек");
+    if (!(cost >= 0)) return fail("Сатып алу бағасы 0 немесе одан көп болуы керек");
+    if (!Number.isInteger(qty) || qty < 0) return fail("Қор 0-ден кем емес бүтін сан болуы керек");
 
     const d = getDB();
     const row = {
@@ -124,29 +124,29 @@ function ProductsPage() {
         ? d.products.map((p) => (p.product_id === editing.id ? { ...p, ...row } : p))
         : [...d.products, { product_id: nextId(d.products, "product_id"), ...row }],
     });
-    toast.success(`Product ${editing.id ? "updated" : "created"}`);
+    toast.success(`Тауар ${editing.id ? "жаңартылды" : "қосылды"}`);
     setEditing(null);
   };
 
   const del = (p: Product) => {
-    if (!confirm(`Delete product "${p.name}"?`)) return;
+    if (!confirm(`"${p.name}" тауарын жою керек пе?`)) return;
     const d = getDB();
     if (d.order_items.some((i) => i.product_id === p.product_id)) {
-      toast.error("Product is used in orders — remove those items first");
+      toast.error("Тауар тапсырыстарда қолданылған — алдымен сол жолдарды алып тастаңыз");
       return;
     }
     setDB({ ...d, products: d.products.filter((x) => x.product_id !== p.product_id) });
     setViewing((v) => (v?.product_id === p.product_id ? null : v));
-    toast.success("Product deleted");
+    toast.success("Тауар жойылды");
   };
 
   return (
     <div>
       <PageHeader
-        title="Products"
+        title="Тауарлар"
         action={
           <Button variant="lime" size="lg" className="rounded-full" onClick={() => setEditing({ form: emptyForm })}>
-            <Plus className="h-4 w-4" /> Add product
+            <Plus className="h-4 w-4" /> Тауар қосу
           </Button>
         }
       />
@@ -155,7 +155,7 @@ function ProductsPage() {
         <div className="mb-5 flex items-center gap-3 rounded-3xl bg-warning px-5 py-4 text-sm text-warning-foreground">
           <AlertTriangle className="h-5 w-5 shrink-0" />
           <span>
-            <b>{low.length} product{low.length > 1 ? "s" : ""}</b> below {LOW_STOCK_THRESHOLD} units:{" "}
+            <b>{low.length} тауар</b> {LOW_STOCK_THRESHOLD} данадан аз:{" "}
             {low.map((p) => p.name).join(", ")}
           </span>
         </div>
@@ -165,26 +165,26 @@ function ProductsPage() {
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products…" className="h-10 rounded-full bg-card pl-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауарларды іздеу…" className="h-10 rounded-full bg-card pl-10" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:flex">
-          <select className={selectCls} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-            <option value="all">All categories</option>
+          <select className={selectCls} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Санат">
+            <option value="all">Барлық санаттар</option>
             {cats.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
-          <select className={selectCls} value={stock} onChange={(e) => setStock(e.target.value)} aria-label="Stock">
-            <option value="all">Any stock</option>
-            <option value="in">In stock</option>
-            <option value="low">Low stock</option>
-            <option value="out">Out of stock</option>
+          <select className={selectCls} value={stock} onChange={(e) => setStock(e.target.value)} aria-label="Қор">
+            <option value="all">Кез келген қор</option>
+            <option value="in">Қоймада бар</option>
+            <option value="low">Қоры аз</option>
+            <option value="out">Қоймада жоқ</option>
           </select>
-          <select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
-            <option value="default">Default order</option>
-            <option value="asc">Price: low to high</option>
-            <option value="desc">Price: high to low</option>
-            <option value="name">Name A–Z</option>
+          <select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Сұрыптау">
+            <option value="default">Әдепкі рет</option>
+            <option value="asc">Баға: арзаннан қымбатқа</option>
+            <option value="desc">Баға: қымбаттан арзанға</option>
+            <option value="name">Атауы А–Я</option>
           </select>
         </div>
       </div>
@@ -193,7 +193,7 @@ function ProductsPage() {
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-card p-16 text-center shadow-soft">
           <PackageX className="h-10 w-10 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Nothing found. Try changing the search or filters.</p>
+          <p className="text-sm text-muted-foreground">Ештеңе табылмады. Іздеуді немесе сүзгілерді өзгертіп көріңіз.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 2xl:grid-cols-5">
@@ -218,23 +218,23 @@ function ProductsPage() {
                 )}
                 {isLowStock(p) && (
                   <span className="absolute left-3 top-3">
-                    <Pill tone="warning"><AlertTriangle className="h-3 w-3" />Low stock</Pill>
+                    <Pill tone="warning"><AlertTriangle className="h-3 w-3" />Қоры аз</Pill>
                   </span>
                 )}
                 {p.stock_qty === 0 && (
                   <span className="absolute left-3 top-3">
-                    <Pill tone="destructive">Out of stock</Pill>
+                    <Pill tone="destructive">Қоймада жоқ</Pill>
                   </span>
                 )}
                 <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   <Button
-                    size="icon" variant="secondary" className="h-8 w-8 rounded-full shadow" aria-label="Edit"
+                    size="icon" variant="secondary" className="h-8 w-8 rounded-full shadow" aria-label="Өңдеу"
                     onClick={(e) => { e.stopPropagation(); setEditing({ id: p.product_id, form: toForm(p) }); }}
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button
-                    size="icon" variant="secondary" className="h-8 w-8 rounded-full text-destructive shadow hover:text-destructive" aria-label="Delete"
+                    size="icon" variant="secondary" className="h-8 w-8 rounded-full text-destructive shadow hover:text-destructive" aria-label="Жою"
                     onClick={(e) => { e.stopPropagation(); del(p); }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -247,7 +247,7 @@ function ProductsPage() {
                 <div className="flex items-end justify-between gap-2 pt-1">
                   <span className="text-lg font-bold tracking-tight text-primary">{money(p.price)}</span>
                   <span className={`text-xs font-medium ${isLowStock(p) ? "text-warning-foreground" : "text-muted-foreground"}`}>
-                    {p.stock_qty} pcs
+                    {p.stock_qty} дана
                   </span>
                 </div>
               </div>
@@ -272,27 +272,27 @@ function ProductsPage() {
               </div>
               <div className="flex flex-col p-6">
                 <DialogHeader className="text-left">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Product Details · Подробнее о товаре</p>
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Тауар туралы толығырақ</p>
                   <DialogTitle className="text-xl">{viewing.name}</DialogTitle>
                 </DialogHeader>
                 <div className="mt-4 space-y-3 text-sm">
-                  <Detail label="Category" value={viewing.category} />
-                  <Detail label="Supplier" value={viewing.supplier_name || "—"} />
+                  <Detail label="Санат" value={viewing.category} />
+                  <Detail label="Жеткізуші" value={viewing.supplier_name || "—"} />
                   <div className="grid grid-cols-2 gap-3">
-                    <Detail label="Selling price" value={money(viewing.price)} strong />
-                    <Detail label="Purchase price" value={viewing.cost_price ? money(viewing.cost_price) : "—"} />
+                    <Detail label="Сату бағасы" value={money(viewing.price)} strong />
+                    <Detail label="Сатып алу бағасы" value={viewing.cost_price ? money(viewing.cost_price) : "—"} />
                   </div>
                   <Detail
-                    label="In stock"
+                    label="Қоймада"
                     value={
                       isLowStock(viewing)
-                        ? `${viewing.stock_qty} pcs — low stock`
-                        : `${viewing.stock_qty} pcs`
+                        ? `${viewing.stock_qty} дана — қоры аз`
+                        : `${viewing.stock_qty} дана`
                     }
                   />
                   {viewing.description && (
                     <div>
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Description</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Сипаттама</p>
                       <p className="mt-1 leading-relaxed text-muted-foreground">{viewing.description}</p>
                     </div>
                   )}
@@ -302,10 +302,10 @@ function ProductsPage() {
                     variant="lime" className="flex-1 rounded-full"
                     onClick={() => { setEditing({ id: viewing.product_id, form: toForm(viewing) }); setViewing(null); }}
                   >
-                    <Pencil className="h-4 w-4" /> Edit
+                    <Pencil className="h-4 w-4" /> Өңдеу
                   </Button>
                   <Button variant="outline" className="rounded-full text-destructive hover:text-destructive" onClick={() => del(viewing)}>
-                    <Trash2 className="h-4 w-4" /> Delete
+                    <Trash2 className="h-4 w-4" /> Жою
                   </Button>
                 </div>
               </div>
@@ -318,17 +318,17 @@ function ProductsPage() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing?.id ? `Edit product #${editing.id}` : "Add product"}</DialogTitle>
+            <DialogTitle>{editing?.id ? `#${editing.id} тауарын өңдеу` : "Тауар қосу"}</DialogTitle>
           </DialogHeader>
           {editing && (
             <div className="grid gap-4">
               {/* image */}
               <div className="grid gap-1.5">
-                <Label>Product image</Label>
+                <Label>Тауар суреті</Label>
                 <div className="flex items-start gap-3">
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border bg-muted">
                     {editing.form.image_url ? (
-                      <img src={editing.form.image_url} alt="Preview" className="h-full w-full object-cover" />
+                      <img src={editing.form.image_url} alt="Алдын ала қарау" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-muted-foreground">
                         <ImagePlus className="h-6 w-6" />
@@ -344,10 +344,10 @@ function ProductsPage() {
                       onChange={(e) => pickFile(e.target.files?.[0])}
                     />
                     <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => fileRef.current?.click()}>
-                      <ImagePlus className="h-4 w-4" /> Upload image
+                      <ImagePlus className="h-4 w-4" /> Сурет жүктеу
                     </Button>
                     <Input
-                      placeholder="…or paste an image URL"
+                      placeholder="…немесе сурет сілтемесін қойыңыз"
                       value={editing.form.image_url.startsWith("data:") ? "" : editing.form.image_url}
                       onChange={(e) => set("image_url", e.target.value)}
                       className="rounded-full"
@@ -357,12 +357,12 @@ function ProductsPage() {
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="p-name">Name</Label>
+                <Label htmlFor="p-name">Атауы</Label>
                 <Input id="p-name" maxLength={120} className="rounded-full" value={editing.form.name} onChange={(e) => set("name", e.target.value)} />
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="p-cat">Category</Label>
+                <Label htmlFor="p-cat">Санаты</Label>
                 <Input
                   id="p-cat" maxLength={60} className="rounded-full" list="product-cats"
                   value={editing.form.category} onChange={(e) => set("category", e.target.value)}
@@ -375,35 +375,35 @@ function ProductsPage() {
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="p-supplier">Supplier / purchase source</Label>
+                <Label htmlFor="p-supplier">Жеткізуші / сатып алу көзі</Label>
                 <Input id="p-supplier" maxLength={120} className="rounded-full" value={editing.form.supplier_name} onChange={(e) => set("supplier_name", e.target.value)} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="p-cost">Purchase price (₸)</Label>
+                  <Label htmlFor="p-cost">Сатып алу бағасы (₸)</Label>
                   <Input id="p-cost" type="number" min={0} step="0.01" className="rounded-full" value={editing.form.cost_price} onChange={(e) => set("cost_price", e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="p-price">Selling price (₸)</Label>
+                  <Label htmlFor="p-price">Сату бағасы (₸)</Label>
                   <Input id="p-price" type="number" min={0} step="0.01" className="rounded-full" value={editing.form.price} onChange={(e) => set("price", e.target.value)} />
                 </div>
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="p-stock">Stock quantity (pcs)</Label>
+                <Label htmlFor="p-stock">Қордағы саны (дана)</Label>
                 <Input id="p-stock" type="number" min={0} step="1" className="rounded-full" value={editing.form.stock_qty} onChange={(e) => set("stock_qty", e.target.value)} />
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="p-desc">Description</Label>
+                <Label htmlFor="p-desc">Сипаттама</Label>
                 <Textarea id="p-desc" rows={3} maxLength={500} className="rounded-2xl" value={editing.form.description} onChange={(e) => set("description", e.target.value)} />
               </div>
             </div>
           )}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="lime" onClick={save}>Save</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>Бас тарту</Button>
+            <Button variant="lime" onClick={save}>Сақтау</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

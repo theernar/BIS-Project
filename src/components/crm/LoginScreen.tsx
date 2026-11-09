@@ -15,7 +15,7 @@ export function LoginScreen() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id.trim()) return setErr("Enter your Seller ID");
+    if (!id.trim()) return setErr("Сатушы ID-ін енгізіңіз");
     setBusy(true);
     setErr("");
     try {
@@ -23,7 +23,7 @@ export function LoginScreen() {
       if (r.ok) setSession(r.seller);
       else setErr(r.error);
     } catch {
-      setErr("Could not reach the server. Try again.");
+      setErr("Серверге қосылу мүмкін болмады. Қайталап көріңіз.");
     } finally {
       setBusy(false);
     }
@@ -37,13 +37,13 @@ export function LoginScreen() {
             <Boxes className="h-6 w-6" />
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight">Ordo<span className="text-muted-foreground">.crm</span></h1>
-          <p className="mt-1 text-sm text-muted-foreground">CRM | ERP Management System</p>
+          <p className="mt-1 text-sm text-muted-foreground">CRM | ERP басқару жүйесі</p>
         </div>
-        <Label htmlFor="sid">Seller ID</Label>
-        <Input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. 24B000000" autoFocus autoComplete="username" className="mt-2 h-12 rounded-xl text-base" aria-invalid={!!err} />
+        <Label htmlFor="sid">Сатушы ID</Label>
+        <Input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="мысалы, 24B000000" autoFocus autoComplete="username" className="mt-2 h-12 rounded-xl text-base" aria-invalid={!!err} />
         {err && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{err}</p>}
         <Button type="submit" size="lg" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Войти
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Кіру
         </Button>
       </form>
     </div>

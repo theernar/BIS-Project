@@ -13,6 +13,9 @@ export type Product = {
 };
 export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunded";
 export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];
+export const STATUS_LABEL: Record<OrderStatus, string> = { New: "Жаңа", Processing: "Өңделуде", Paid: "Төленді", Cancelled: "Бас тартылды", Refunded: "Қайтарылды" };
+export const PAYMENT_LABEL: Record<string, string> = { Cash: "Қолма-қол", Card: "Карта", "Bank Transfer": "Банк аударымы", Kaspi: "Kaspi" };
+export const payLabel = (m: string | null | undefined) => (m ? PAYMENT_LABEL[m] ?? m : "—");
 export type PaymentMethod = "Cash" | "Card" | "Bank Transfer" | "Kaspi";
 export const PAYMENT_METHODS: PaymentMethod[] = ["Cash", "Card", "Bank Transfer", "Kaspi"];
 export type Order = {
@@ -50,11 +53,11 @@ export const defectLoss = (d: Defect) => d.quantity * d.cost_price;
 /** Registers defective units: removes them from sellable stock, loss = purchase price × quantity. */
 export function registerDefect(db: DB, v: Omit<Defect, "defect_id" | "cost_price">): { db: DB } | { error: string } {
   const p = db.products.find((p) => p.product_id === v.product_id);
-  if (!p) return { error: "Select a product" };
-  if (!db.employees.some((e) => e.employee_id === v.employee_id)) return { error: "Select the employee who registered it" };
-  if (!Number.isInteger(v.quantity) || v.quantity <= 0) return { error: "Quantity must be a positive whole number" };
-  if (v.quantity > p.stock_qty) return { error: `Only ${p.stock_qty} of "${p.name}" in stock` };
-  if (!v.reason.trim()) return { error: "Enter the reason for damage" };
+  if (!p) return { error: "Тауарды таңдаңыз" };
+  if (!db.employees.some((e) => e.employee_id === v.employee_id)) return { error: "Тіркеген қызметкерді таңдаңыз" };
+  if (!Number.isInteger(v.quantity) || v.quantity <= 0) return { error: "Саны оң бүтін сан болуы керек" };
+  if (v.quantity > p.stock_qty) return { error: `"${p.name}" қоймада тек ${p.stock_qty} дана бар` };
+  if (!v.reason.trim()) return { error: "Ақаудың себебін енгізіңіз" };
   const d: Defect = { ...v, reason: v.reason.trim(), cost_price: p.cost_price, defect_id: nextId(db.defects, "defect_id") };
   return {
     db: { ...db, defects: [...db.defects, d], products: db.products.map((x) => (x.product_id === p.product_id ? { ...x, stock_qty: x.stock_qty - v.quantity } : x)) },
@@ -122,8 +125,8 @@ const needs = (db: DB, orderId: number) => {
 export function checkStock(db: DB, orderId: number): string | null {
   for (const [pid, qty] of needs(db, orderId)) {
     const p = db.products.find((p) => p.product_id === pid);
-    if (!p) return `Product #${pid} no longer exists`;
-    if (p.stock_qty < qty) return `Insufficient stock for "${p.name}": need ${qty}, have ${p.stock_qty}`;
+    if (!p) return `#${pid} тауары енді жоқ`;
+    if (p.stock_qty < qty) return `"${p.name}" қоры жеткіліксіз: қажет ${qty}, бар ${p.stock_qty}`;
   }
   return null;
 }
@@ -131,12 +134,12 @@ export function checkStock(db: DB, orderId: number): string | null {
 /** Changes order status. Deducts stock when becoming Paid, restores it when leaving Paid. */
 export function setOrderStatus(db: DB, orderId: number, status: OrderStatus): { db: DB } | { error: string } {
   const order = db.orders.find((o) => o.order_id === orderId);
-  if (!order) return { error: "Order not found" };
+  if (!order) return { error: "Тапсырыс табылмады" };
   const wasPaid = order.status === "Paid";
   const willPay = status === "Paid";
   let products = db.products;
   if (willPay && !wasPaid) {
-    if (!db.order_items.some((i) => i.order_id === orderId)) return { error: "Add at least one product before marking as Paid" };
+    if (!db.order_items.some((i) => i.order_id === orderId)) return { error: "Төленді деп белгілеу алдында кемінде бір тауар қосыңыз" };
     const err = checkStock(db, orderId);
     if (err) return { error: err };
     const n = needs(db, orderId);
@@ -153,17 +156,17 @@ export function setOrderStatus(db: DB, orderId: number, status: OrderStatus): { 
 /** Validates adding/editing an order item against current stock. */
 export function validateItem(db: DB, item: Omit<OrderItem, "order_item_id">, editingId?: number): string | null {
   const order = db.orders.find((o) => o.order_id === item.order_id);
-  if (!order) return "Select an existing order";
-  if (isLocked(order.status)) return `Cannot change items of a ${order.status} order`;
+  if (!order) return "Бар тапсырысты таңдаңыз";
+  if (isLocked(order.status)) return `«${STATUS_LABEL[order.status]}» тапсырысының тауарларын өзгертуге болмайды`;
   const p = db.products.find((p) => p.product_id === item.product_id);
-  if (!p) return "Select an existing product";
+  if (!p) return "Бар тауарды таңдаңыз";
   if (!(item.quantity > 0) || !Number.isInteger(item.quantity)) return "Quantity must be a positive whole number";
-  if (!(item.unit_price >= 0)) return "Unit price must be 0 or more";
+  if (!(item.unit_price >= 0)) return "Бірлік бағасы 0 немесе одан көп болуы керек";
   const already = db.order_items
     .filter((i) => i.order_id === item.order_id && i.product_id === item.product_id && i.order_item_id !== editingId)
     .reduce((s, i) => s + i.quantity, 0);
   if (already + item.quantity > p.stock_qty)
-    return `Insufficient stock for "${p.name}": only ${p.stock_qty} available`;
+    return `"${p.name}" қоры жеткіліксіз: тек ${p.stock_qty} дана бар`;
   return null;
 }
 
@@ -195,25 +198,25 @@ export type SaleInput = {
 
 /** Registers a completed sale as a Paid order with one item; deducts stock. */
 export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: DB; order_id: number } | { error: string } {
-  if (!db.customers.some((c) => c.customer_id === s.customer_id)) return { error: "Select an existing customer" };
-  if (!db.employees.some((e) => e.employee_id === s.employee_id)) return { error: "Select a seller" };
+  if (!db.customers.some((c) => c.customer_id === s.customer_id)) return { error: "Бар клиентті таңдаңыз" };
+  if (!db.employees.some((e) => e.employee_id === s.employee_id)) return { error: "Сатушыны таңдаңыз" };
   const p = db.products.find((p) => p.product_id === s.product_id);
   if (!p) return { error: "Select a product" };
   if (!Number.isInteger(s.quantity) || s.quantity <= 0) return { error: "Quantity must be a positive whole number" };
-  if (!(s.unit_price > 0)) return { error: "Selling price must be greater than 0" };
-  if (!PAYMENT_METHODS.includes(s.payment_method)) return { error: "Select a payment method" };
+  if (!(s.unit_price > 0)) return { error: "Сату бағасы 0-ден жоғары болуы керек" };
+  if (!PAYMENT_METHODS.includes(s.payment_method)) return { error: "Төлем әдісін таңдаңыз" };
 
   let base = db;
   if (editOrderId !== undefined) {
     const old = db.orders.find((o) => o.order_id === editOrderId);
-    if (!old) return { error: "Sale not found" };
-    if (old.status !== "Paid") return { error: `Cannot edit a ${old.status.toLowerCase()} sale` };
+    if (!old) return { error: "Сату табылмады" };
+    if (old.status !== "Paid") return { error: `«${STATUS_LABEL[old.status]}» сатуын өңдеуге болмайды` };
     const r = setOrderStatus(db, editOrderId, "Cancelled"); // temporarily restore stock
     if ("error" in r) return r;
     base = { ...r.db, order_items: r.db.order_items.filter((i) => i.order_id !== editOrderId), orders: r.db.orders.filter((o) => o.order_id !== editOrderId) };
   }
   const prod = base.products.find((x) => x.product_id === s.product_id)!;
-  if (prod.stock_qty < s.quantity) return { error: `Insufficient stock for "${prod.name}": only ${prod.stock_qty} available` };
+  if (prod.stock_qty < s.quantity) return { error: `"${prod.name}" қоры жеткіліксіз: тек ${prod.stock_qty} дана бар` };
 
   const order_id = editOrderId ?? nextId(db.orders, "order_id");
   const order: Order = {

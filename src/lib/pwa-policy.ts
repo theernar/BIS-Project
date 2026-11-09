@@ -1,4 +1,4 @@
-export const OFFLINE_SALE_ERROR = "You're offline. Reconnect before completing or changing sales. Nothing has been queued.";
+export const OFFLINE_SALE_ERROR = "Сіз желіден тыссыз. Сатуды аяқтау не өзгерту үшін қайта қосылыңыз. Ештеңе кезекке қойылған жоқ.";
 
 export function isPreviewHost(hostname: string) {
   const host = hostname.toLowerCase();
