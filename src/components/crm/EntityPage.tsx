@@ -65,19 +65,19 @@ export function EntityPage<T>(p: Props<T>) {
   const save = () => {
     if (!editing) return;
     const missing = p.fields.find((f) => !editing.form[f.key]?.trim());
-    if (missing) { toast.error(`${missing.label} is required`); return; }
+    if (missing) { toast.error(`«${missing.label}» өрісі міндетті`); return; }
     const err = p.onSave(editing.form, editing.id);
     if (err) { toast.error(err); return; }
-    toast.success(`${p.singular} ${editing.id ? "updated" : "created"}`);
+    toast.success(`${p.singular}: ${editing.id ? "жаңартылды" : "қосылды"}`);
     setEditing(null);
   };
 
   const del = (r: T) => {
     const id = Number(r[p.idKey]);
-    if (!confirm(`Delete ${p.singular.toLowerCase()} #${id}?`)) return;
+    if (!confirm(`${p.singular} #${id} жою керек пе?`)) return;
     const err = p.onDelete(id);
     if (err) toast.error(err);
-    else toast.success(`${p.singular} deleted`);
+    else toast.success(`${p.singular}: жойылды`);
   };
 
   const set = (k: string, v: string) =>
@@ -93,7 +93,7 @@ export function EntityPage<T>(p: Props<T>) {
         title={p.title}
         action={
           <Button variant="lime" size="lg" className="rounded-full" onClick={openNew}>
-            <Plus className="h-4 w-4" /> New {p.singular.toLowerCase()}
+            <Plus className="h-4 w-4" /> Қосу
           </Button>
         }
       />
@@ -101,11 +101,11 @@ export function EntityPage<T>(p: Props<T>) {
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${p.title.toLowerCase()}…`} className="h-10 rounded-full bg-card pl-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Іздеу…" className="h-10 rounded-full bg-card pl-10" />
         </div>
         {p.filter && (
           <div className="flex flex-wrap gap-2">
-            {[{ value: "all", label: "All" }, ...p.filter.options].map((o) => (
+            {[{ value: "all", label: "Барлығы" }, ...p.filter.options].map((o) => (
               <button
                 key={o.value}
                 onClick={() => setFv(o.value)}
@@ -126,7 +126,7 @@ export function EntityPage<T>(p: Props<T>) {
               {p.columns.map((c) => (
                 <th key={c.label} className={`px-5 py-3 font-semibold ${c.className ?? ""}`}>{c.label}</th>
               ))}
-              <th className="px-5 py-3 text-right font-semibold">Actions</th>
+              <th className="px-5 py-3 text-right font-semibold">Әрекеттер</th>
             </tr>
           </thead>
           <tbody>
@@ -156,13 +156,13 @@ export function EntityPage<T>(p: Props<T>) {
             </div>
           ))}
         </div>
-        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Nothing found.</p>}
+        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Ештеңе табылмады.</p>}
       </div>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="rounded-3xl">
           <DialogHeader>
-            <DialogTitle>{editing?.id ? `Edit ${p.singular.toLowerCase()} #${editing.id}` : `New ${p.singular.toLowerCase()}`}</DialogTitle>
+            <DialogTitle>{editing?.id ? `Өңдеу: ${p.singular} #${editing.id}` : `Жаңа: ${p.singular.toLowerCase()}`}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             {p.fields.map((f) => (
@@ -170,7 +170,7 @@ export function EntityPage<T>(p: Props<T>) {
                 <Label htmlFor={f.key}>{f.label}</Label>
                 {f.type === "select" ? (
                   <select id={f.key} className={selectCls} value={editing?.form[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)}>
-                    <option value="">Select…</option>
+                    <option value="">Таңдаңыз…</option>
                     {f.options?.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
@@ -182,8 +182,8 @@ export function EntityPage<T>(p: Props<T>) {
             ))}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="lime" onClick={save}>Save</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>Бас тарту</Button>
+            <Button variant="lime" onClick={save}>Сақтау</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -195,8 +195,8 @@ function RowActions({ onEdit, onDelete, extra }: { onEdit: () => void; onDelete:
   return (
     <div className="flex items-center justify-end gap-1">
       {extra}
-      <Button size="icon" variant="ghost" className="rounded-full" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
-      <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="rounded-full" onClick={onEdit} aria-label="Өңдеу"><Pencil className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" onClick={onDelete} aria-label="Жою"><Trash2 className="h-4 w-4" /></Button>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { getDB, setDB } from "./crm-store";
 import { offlineSaleError } from "./pwa-policy";
-import { completeSale, isLocked, nextId, setOrderStatus, validateItem, type OrderStatus, type PaymentMethod, type SaleInput } from "./crm-logic";
+import { completeSale, isLocked, STATUS_LABEL, nextId, setOrderStatus, validateItem, type OrderStatus, type PaymentMethod, type SaleInput } from "./crm-logic";
 
 export function saveItem(v: { order_id: number; product_id: number; quantity: number; unit_price: number }, id?: number): string | null {
   const d = getDB();
@@ -19,7 +19,7 @@ export function deleteItem(id: number): string | null {
   const d = getDB();
   const item = d.order_items.find((i) => i.order_item_id === id);
   const order = d.orders.find((o) => o.order_id === item?.order_id);
-  if (order && isLocked(order.status)) return `Cannot change items of a ${order.status} order`;
+  if (order && isLocked(order.status)) return `«${STATUS_LABEL[order.status]}» тапсырысының тауарларын өзгертуге болмайды`;
   setDB({ ...d, order_items: d.order_items.filter((i) => i.order_item_id !== id) });
   return null;
 }
@@ -28,8 +28,8 @@ export function saveOrder(v: { order_date: string; status: OrderStatus; customer
   const offline = offlineSaleError();
   if (offline) return offline;
   let d = getDB();
-  if (!d.customers.some((c) => c.customer_id === v.customer_id)) return "Select an existing customer";
-  if (!d.employees.some((e) => e.employee_id === v.employee_id)) return "Select an existing employee";
+  if (!d.customers.some((c) => c.customer_id === v.customer_id)) return "Бар клиентті таңдаңыз";
+  if (!d.employees.some((e) => e.employee_id === v.employee_id)) return "Бар қызметкерді таңдаңыз";
   const orderId = id ?? nextId(d.orders, "order_id");
   const base = { order_date: v.order_date, customer_id: v.customer_id, employee_id: v.employee_id, payment_method: v.payment_method };
   d = id
@@ -37,7 +37,7 @@ export function saveOrder(v: { order_date: string; status: OrderStatus; customer
     : { ...d, orders: [...d.orders, { order_id: orderId, status: "New" as const, total_amount: 0, ...base }] };
   const r = setOrderStatus(d, orderId, v.status);
   if ("error" in r) {
-    if (!id) return r.error + " (create the order as New, add items, then mark Paid)";
+    if (!id) return r.error + " (тапсырысты «Жаңа» ретінде жасап, тауар қосыңыз, содан кейін «Төленді» деп белгілеңіз)";
     return r.error;
   }
   setDB(r.db);

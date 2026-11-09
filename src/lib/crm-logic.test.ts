@@ -21,7 +21,7 @@ describe("order rules", () => {
     expect("error" in setOrderStatus(db, 3, "Paid")).toBe(true);
   });
   it("rejects an item exceeding stock", () => {
-    expect(validateItem(seed, { order_id: 3, product_id: 5, quantity: 6, unit_price: 12000 })).toMatch(/Insufficient/);
+    expect(validateItem(seed, { order_id: 3, product_id: 5, quantity: 6, unit_price: 12000 })).toMatch(/жеткіліксіз/);
   });
 });
 

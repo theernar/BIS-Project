@@ -8,10 +8,10 @@ export const Route = createFileRoute("/employees")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Employees — Ordo CRM" },
-      { name: "description", content: "Manage your team, positions and contacts." },
-      { property: "og:title", content: "Employees — Ordo CRM" },
-      { property: "og:description", content: "Manage your team, positions and contacts." },
+      { title: "Қызметкерлер — Ordo CRM" },
+      { name: "description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
+      { property: "og:title", content: "Қызметкерлер — Ordo CRM" },
+      { property: "og:description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
     ],
   }),
   component: EmployeesPage,
@@ -22,25 +22,25 @@ function EmployeesPage() {
   const positions = [...new Set(db.employees.map((e) => e.position))].sort();
   return (
     <EntityPage<Employee>
-      title="Employees"
-      singular="Employee"
+      title="Қызметкерлер"
+      singular="Қызметкер"
       rows={db.employees}
       idKey="employee_id"
       searchText={(e) => `${e.employee_id} ${e.full_name} ${e.position} ${e.email}`}
-      filter={{ label: "Position", options: positions.map((p) => ({ value: p, label: p })), match: (r, v) => r.position === v }}
+      filter={{ label: "Лауазым", options: positions.map((p) => ({ value: p, label: p })), match: (r, v) => r.position === v }}
       columns={[
         { label: "ID", render: (e) => <span className="text-muted-foreground">#{e.employee_id}</span> },
-        { label: "Full name", render: (e) => <span className="font-semibold">{e.full_name}</span> },
-        { label: "Position", render: (e) => e.position },
-        { label: "Email", render: (e) => e.email },
+        { label: "Аты-жөні", render: (e) => <span className="font-semibold">{e.full_name}</span> },
+        { label: "Лауазым", render: (e) => e.position },
+        { label: "Эл. пошта", render: (e) => e.email },
       ]}
       fields={[
-        { key: "full_name", label: "Full name" },
-        { key: "position", label: "Position" },
-        { key: "email", label: "Email", type: "email" },
+        { key: "full_name", label: "Аты-жөні" },
+        { key: "position", label: "Лауазым" },
+        { key: "email", label: "Эл. пошта", type: "email" },
       ]}
       onSave={(v, id) => {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return "Enter a valid email";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return "Дұрыс эл. поштаны енгізіңіз";
         const d = getDB();
         const row = { full_name: v.full_name.trim(), position: v.position.trim(), email: v.email.trim() };
         setDB({
@@ -53,7 +53,7 @@ function EmployeesPage() {
       }}
       onDelete={(id) => {
         const d = getDB();
-        if (d.orders.some((o) => o.employee_id === id)) return "Employee is assigned to orders — reassign them first";
+        if (d.orders.some((o) => o.employee_id === id)) return "Қызметкер тапсырыстарға тағайындалған — алдымен оларды басқаға беріңіз";
         setDB({ ...d, employees: d.employees.filter((e) => e.employee_id !== id) });
         return null;
       }}

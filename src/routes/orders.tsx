@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDB } from "@/lib/crm-store";
-import { isLocked, money, orderTotal, ORDER_STATUSES, PAYMENT_METHODS, type PaymentMethod, type Order, type OrderStatus } from "@/lib/crm-logic";
+import { isLocked, money, orderTotal, ORDER_STATUSES, PAYMENT_METHODS, STATUS_LABEL, payLabel, type PaymentMethod, type Order, type OrderStatus } from "@/lib/crm-logic";
 import { deleteItem, deleteOrder, saveItem, saveOrder } from "@/lib/crm-actions";
 
 export const Route = createFileRoute("/orders")({
@@ -15,10 +15,10 @@ export const Route = createFileRoute("/orders")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Orders — Ordo CRM" },
-      { name: "description", content: "Create orders, add products, track status and totals." },
-      { property: "og:title", content: "Orders — Ordo CRM" },
-      { property: "og:description", content: "Create orders, add products, track status and totals." },
+      { title: "Тапсырыстар — Ordo CRM" },
+      { name: "description", content: "Тапсырыс жасаңыз, тауар қосыңыз, мәртебе мен соманы бақылаңыз." },
+      { property: "og:title", content: "Тапсырыстар — Ordo CRM" },
+      { property: "og:description", content: "Тапсырыс жасаңыз, тауар қосыңыз, мәртебе мен соманы бақылаңыз." },
     ],
   }),
   component: OrdersPage,
@@ -32,27 +32,27 @@ function OrdersPage() {
   return (
     <>
       <EntityPage<Order>
-        title="Orders"
-        singular="Order"
+        title="Тапсырыстар"
+        singular="Тапсырыс"
         rows={[...db.orders].sort((a, b) => b.order_id - a.order_id)}
         idKey="order_id"
         searchText={(o) => `${o.order_id} ${o.order_date} ${o.status} ${cname(o.customer_id)} ${ename(o.employee_id)}`}
-        filter={{ label: "Status", options: ORDER_STATUSES.map((s) => ({ value: s, label: s })), match: (r, v) => r.status === v }}
+        filter={{ label: "Мәртебе", options: ORDER_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] })), match: (r, v) => r.status === v }}
         columns={[
           { label: "ID", render: (o) => <span className="text-muted-foreground">#{o.order_id}</span> },
-          { label: "Date", render: (o) => o.order_date },
-          { label: "Customer", render: (o) => <span className="font-semibold">{cname(o.customer_id)}</span> },
-          { label: "Employee", render: (o) => ename(o.employee_id) },
-          { label: "Status", render: (o) => <Pill tone={statusTone[o.status]}>{o.status}</Pill> },
-          { label: "Items", render: (o) => db.order_items.filter((i) => i.order_id === o.order_id).length },
-          { label: "Total", render: (o) => <b>{money(orderTotal(db, o.order_id))}</b> },
+          { label: "Күні", render: (o) => o.order_date },
+          { label: "Клиент", render: (o) => <span className="font-semibold">{cname(o.customer_id)}</span> },
+          { label: "Қызметкер", render: (o) => ename(o.employee_id) },
+          { label: "Мәртебе", render: (o) => <Pill tone={statusTone[o.status]}>{STATUS_LABEL[o.status]}</Pill> },
+          { label: "Тауарлар", render: (o) => db.order_items.filter((i) => i.order_id === o.order_id).length },
+          { label: "Барлығы", render: (o) => <b>{money(orderTotal(db, o.order_id))}</b> },
         ]}
         fields={[
-          { key: "order_date", label: "Order date", type: "date" },
-          { key: "status", label: "Status", type: "select", options: ORDER_STATUSES.map((s) => ({ value: s, label: s })) },
-          { key: "customer_id", label: "Customer", type: "select", options: db.customers.map((c) => ({ value: String(c.customer_id), label: c.company_name })) },
-          { key: "employee_id", label: "Employee", type: "select", options: db.employees.map((e) => ({ value: String(e.employee_id), label: e.full_name })) },
-          { key: "payment_method", label: "Payment method", type: "select", options: PAYMENT_METHODS.map((m) => ({ value: m, label: m })) },
+          { key: "order_date", label: "Тапсырыс күні", type: "date" },
+          { key: "status", label: "Мәртебе", type: "select", options: ORDER_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] })) },
+          { key: "customer_id", label: "Клиент", type: "select", options: db.customers.map((c) => ({ value: String(c.customer_id), label: c.company_name })) },
+          { key: "employee_id", label: "Қызметкер", type: "select", options: db.employees.map((e) => ({ value: String(e.employee_id), label: e.full_name })) },
+          { key: "payment_method", label: "Төлем әдісі", type: "select", options: PAYMENT_METHODS.map((m) => ({ value: m, label: payLabel(m) })) },
         ]}
         defaults={() => ({ order_date: new Date().toISOString().slice(0, 10), status: "New", customer_id: "", employee_id: "", payment_method: "Cash" })}
         onSave={(v, id) =>
@@ -61,7 +61,7 @@ function OrdersPage() {
         onDelete={deleteOrder}
         extraActions={(o) => (
           <Button size="sm" variant="outline" className="rounded-full" onClick={() => setItemsFor(o.order_id)}>
-            <ListPlus className="h-4 w-4" /> Items
+            <ListPlus className="h-4 w-4" /> Тауарлар
           </Button>
         )}
       />
@@ -81,10 +81,10 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
   const add = () => {
     if (!order) return;
     const p = db.products.find((p) => String(p.product_id) === pid);
-    if (!p) { toast.error("Select a product"); return; }
+    if (!p) { toast.error("Тауарды таңдаңыз"); return; }
     const err = saveItem({ order_id: order.order_id, product_id: p.product_id, quantity: Number(qty), unit_price: p.price });
     if (err) { toast.error(err); return; }
-    toast.success(`${p.name} added`);
+    toast.success(`${p.name} қосылды`);
     setPid("");
     setQty("1");
   };
@@ -94,7 +94,7 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
       <DialogContent className="max-w-lg rounded-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            Order #{orderId} items {order && <Pill tone={statusTone[order.status]}>{order.status}</Pill>}
+            Тапсырыс #{orderId} тауарлары {order && <Pill tone={statusTone[order.status]}>{STATUS_LABEL[order.status]}</Pill>}
           </DialogTitle>
         </DialogHeader>
         <div className="divide-y divide-border rounded-2xl border border-border">
@@ -109,8 +109,8 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
                 <div className="flex shrink-0 items-center gap-2">
                   <b>{money(i.quantity * i.unit_price)}</b>
                   {!locked && (
-                    <Button size="icon" variant="ghost" className="rounded-full text-destructive" aria-label="Remove item"
-                      onClick={() => { const e = deleteItem(i.order_item_id); e ? toast.error(e) : toast.success("Item removed"); }}>
+                    <Button size="icon" variant="ghost" className="rounded-full text-destructive" aria-label="Тауарды алып тастау"
+                      onClick={() => { const e = deleteItem(i.order_item_id); e ? toast.error(e) : toast.success("Тауар алып тасталды"); }}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
@@ -118,24 +118,24 @@ function ItemsDialog({ orderId, onClose }: { orderId: number | null; onClose: ()
               </div>
             );
           })}
-          {items.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No items yet.</p>}
+          {items.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Әзірге тауар жоқ.</p>}
           <div className="flex justify-between bg-muted/60 px-4 py-3 font-bold">
-            <span>Total</span>
+            <span>Барлығы</span>
             <span>{orderId !== null && money(orderTotal(db, orderId))}</span>
           </div>
         </div>
         {locked ? (
-          <p className="text-sm text-muted-foreground">Items are locked for {order?.status} orders.</p>
+          <p className="text-sm text-muted-foreground">«{order && STATUS_LABEL[order.status]}» тапсырыстарының тауарлары құлыпталған.</p>
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
             <select className={selectCls} value={pid} onChange={(e) => setPid(e.target.value)}>
-              <option value="">Select product…</option>
+              <option value="">Тауарды таңдаңыз…</option>
               {db.products.map((p) => (
-                <option key={p.product_id} value={p.product_id}>{p.name} — {money(p.price)} ({p.stock_qty} in stock)</option>
+                <option key={p.product_id} value={p.product_id}>{p.name} — {money(p.price)} (қоймада {p.stock_qty})</option>
               ))}
             </select>
             <Input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} className="rounded-full sm:w-24" />
-            <Button variant="lime" onClick={add}><Plus className="h-4 w-4" /> Add</Button>
+            <Button variant="lime" onClick={add}><Plus className="h-4 w-4" /> Қосу</Button>
           </div>
         )}
       </DialogContent>
