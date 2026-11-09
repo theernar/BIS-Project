@@ -1,5 +1,5 @@
 # PWA conversion
-- [ ] Update only Orders: remove heading divider, rename catalog option, show current stock and temporary stock-plus-requested totals; verify inventory remains unchanged until receipt.
+- [x] Update only Orders: remove heading divider, rename catalog option, show current stock and temporary stock-plus-requested totals; verify inventory remains unchanged until receipt.
 - [x] Replace Orders with dated multi-product procurement groups, delivery tracking, and delta-based stock updates.
 - [x] Test procurement rules and verify catalog/partial-delivery flows on desktop and mobile.
 - [x] Update navigation and dashboard; remove customer and order-item management from the frontend.
