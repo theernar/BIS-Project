@@ -10,10 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DefectsRouteImport } from './routes/defects'
 import { Route as EmployeesRouteImport } from './routes/employees'
-import { Route as OrderItemsRouteImport } from './routes/order-items'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -24,11 +22,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CustomersRoute = CustomersRouteImport.update({
-  id: '/customers',
-  path: '/customers',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DefectsRoute = DefectsRouteImport.update({
   id: '/defects',
   path: '/defects',
@@ -37,11 +30,6 @@ const DefectsRoute = DefectsRouteImport.update({
 const EmployeesRoute = EmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OrderItemsRoute = OrderItemsRouteImport.update({
-  id: '/order-items',
-  path: '/order-items',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersRoute = OrdersRouteImport.update({
@@ -67,10 +55,8 @@ const SalesRoute = SalesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/customers': typeof CustomersRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
-  '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
@@ -78,10 +64,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/customers': typeof CustomersRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
-  '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
@@ -90,10 +74,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/customers': typeof CustomersRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
-  '/order-items': typeof OrderItemsRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
@@ -103,10 +85,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/customers'
     | '/defects'
     | '/employees'
-    | '/order-items'
     | '/orders'
     | '/products'
     | '/profile'
@@ -114,10 +94,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/customers'
     | '/defects'
     | '/employees'
-    | '/order-items'
     | '/orders'
     | '/products'
     | '/profile'
@@ -125,10 +103,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/customers'
     | '/defects'
     | '/employees'
-    | '/order-items'
     | '/orders'
     | '/products'
     | '/profile'
@@ -137,10 +113,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CustomersRoute: typeof CustomersRoute
   DefectsRoute: typeof DefectsRoute
   EmployeesRoute: typeof EmployeesRoute
-  OrderItemsRoute: typeof OrderItemsRoute
   OrdersRoute: typeof OrdersRoute
   ProductsRoute: typeof ProductsRoute
   ProfileRoute: typeof ProfileRoute
@@ -156,13 +130,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/customers': {
-      id: '/customers'
-      path: '/customers'
-      fullPath: '/customers'
-      preLoaderRoute: typeof CustomersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/defects': {
       id: '/defects'
       path: '/defects'
@@ -175,13 +142,6 @@ declare module '@tanstack/react-router' {
       path: '/employees'
       fullPath: '/employees'
       preLoaderRoute: typeof EmployeesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/order-items': {
-      id: '/order-items'
-      path: '/order-items'
-      fullPath: '/order-items'
-      preLoaderRoute: typeof OrderItemsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders': {
@@ -217,10 +177,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CustomersRoute: CustomersRoute,
   DefectsRoute: DefectsRoute,
   EmployeesRoute: EmployeesRoute,
-  OrderItemsRoute: OrderItemsRoute,
   OrdersRoute: OrdersRoute,
   ProductsRoute: ProductsRoute,
   ProfileRoute: ProfileRoute,
