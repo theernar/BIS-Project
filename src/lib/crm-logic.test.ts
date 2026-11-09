@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderTotal, setOrderStatus, validateItem } from "./crm-logic";
+import { orderTotal, setOrderStatus, validateItem, todaySales, localDate } from "./crm-logic";
 import { seed } from "./crm-seed";
 
 describe("order rules", () => {
@@ -29,6 +29,13 @@ import { completeSale, finance, setOrderStatus as sos } from "./crm-logic";
 const sale = { product_id: 4, quantity: 3, customer_id: 1, employee_id: 1, unit_price: 15000, payment_method: "Kaspi" as const, sale_date: "2026-10-30" };
 
 describe("sales", () => {
+  it("records sales without a customer after customer management is removed", () => {
+    const { customer_id: _customer, ...input } = sale;
+    const result = completeSale({ ...seed, customers: [] }, input);
+    if ("error" in result) throw new Error(result.error);
+    expect(orderTotal(result.db, result.order_id)).toBe(45000);
+    expect(result.db.products.find((p) => p.product_id === 4)?.stock_qty).toBe(117);
+  });
   it("completing a sale deducts stock and adds revenue", () => {
     const r = completeSale(seed, sale);
     if ("error" in r) throw new Error(r.error);
@@ -53,6 +60,27 @@ describe("sales", () => {
     const e = completeSale(r.db, { ...sale, quantity: 10 }, r.order_id);
     if ("error" in e) throw new Error(e.error);
     expect(e.db.products.find((p) => p.product_id === 4)!.stock_qty).toBe(110);
+  });
+});
+
+describe("today's dashboard sales", () => {
+  it("includes only completed transactions from the current day", () => {
+    const db = { ...seed, orders: seed.orders.map((o) => ({ ...o, order_date: o.order_id === 1 || o.order_id === 3 ? "2026-11-09" : "2026-11-08" })) };
+    expect(todaySales(db, "2026-11-09").transactions.map((o) => o.order_id)).toEqual([1]);
+  });
+  it("sums every line once for each of today's sales", () => {
+    const first = completeSale(seed, { ...sale, sale_date: "2026-11-09" });
+    if ("error" in first) throw new Error(first.error);
+    const second = completeSale(first.db, { ...sale, quantity: 2, sale_date: "2026-11-09" });
+    if ("error" in second) throw new Error(second.error);
+    expect(todaySales(second.db, "2026-11-09").total).toBe(75000);
+  });
+  it("returns zero when there are no sales today", () => {
+    expect(todaySales(seed, "2099-01-01").total).toBe(0);
+    expect(todaySales(seed, "2099-01-01").transactions).toEqual([]);
+  });
+  it("uses the local calendar date rather than a UTC date", () => {
+    expect(localDate(new Date(2026, 10, 9, 0, 15))).toBe("2026-11-09");
   });
 });
 

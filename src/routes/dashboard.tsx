@@ -71,7 +71,7 @@ function Dashboard() {
         </div>
       </div>
 
-      <div className="mb-8"><SalesChart db={db} month={month} title="Күндік сатулар — осы ай" /></div>
+      <div className="mb-8"><SalesChart db={db} month={month} title="Күндік сатулар — осы ай" chartType="bar" /></div>
 
       <section className="mb-8 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <div className="mb-4 flex items-center gap-3">
