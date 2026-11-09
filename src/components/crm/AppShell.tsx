@@ -7,13 +7,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
-  { to: "/", label: "Басты бет" },
-  { to: "/customers", label: "Клиенттер" },
+  { to: "/dashboard", label: "Шолу" },
   { to: "/employees", label: "Қызметкерлер" },
   { to: "/products", label: "Тауарлар" },
   { to: "/sales", label: "Сатулар" },
   { to: "/orders", label: "Тапсырыстар" },
-  { to: "/order-items", label: "Тапсырыс тауарлары" },
   { to: "/defects", label: "Ақаулы тауарлар" },
 ] as const;
 
@@ -33,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2 font-bold">
+          <Link to="/dashboard" className="flex shrink-0 items-center gap-2 font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Boxes className="h-4 w-4" />
             </span>

@@ -13,3 +13,5 @@
 - Business data (incl. defect records) lives in the browser store (src/lib/crm-store.ts); rules live in src/lib/crm-logic.ts with tests. Why: no backend database is enabled yet.
 - Offline shell uses vite-plugin-pwa generateSW with NetworkFirst navigations and precached hashed assets; registration only occurs through src/lib/pwa.ts after hydration with preview, iframe, and kill-switch guards. Why: offline access must not stale-cache editor previews or server calls.
 - Financial mutations go through crm-actions and reject offline requests without a queue; reconnect only restores connectivity. Why: the existing browser store has no server synchronization or transaction confirmation.
+- Keep legacy customer and order-line records internally for historical sales and stock calculations, but expose no customer or order-line management UI. Why: removing frontend sections must not erase financial history.
+- Render the dashboard at /dashboard and redirect / there; product list and dedicated detail routes share ProductWorkspace for editing. Why: removed home navigation and full-page details must preserve entry links and product management.
