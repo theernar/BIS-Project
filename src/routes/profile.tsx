@@ -31,7 +31,6 @@ function Profile() {
   const st = monthStats(db, month, eid);
   const earnings = SELLER_COMMISSION_RATE === null ? null : st.revenue * SELLER_COMMISSION_RATE;
   const history = db.orders.filter((o) => o.employee_id === eid).sort((a, b) => b.order_date.localeCompare(a.order_date) || b.order_id - a.order_id);
-  const cname = (id: number) => db.customers.find((c) => c.customer_id === id)?.company_name ?? `#${id}`;
   const pname = (id: number) => db.products.find((p) => p.product_id === id);
 
   const cards = [
@@ -75,7 +74,7 @@ function Profile() {
             {history.slice(0, 15).map((o) => (
               <div key={o.order_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">#{o.order_id} · {cname(o.customer_id)}</p>
+                  <p className="truncate font-semibold">#{o.order_id} · {db.order_items.filter((i) => i.order_id === o.order_id).map((i) => pname(i.product_id)?.name ?? `#${i.product_id}`).join(", ")}</p>
                   <p className="text-muted-foreground">{o.order_date} · {payLabel(o.payment_method)}</p>
                 </div>
                 <div className="flex items-center gap-3"><Pill tone={statusTone[o.status]}>{STATUS_LABEL[o.status]}</Pill><b className="hidden sm:inline">{money(orderTotal(db, o.order_id))}</b></div>
