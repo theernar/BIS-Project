@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, LabelList, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Button } from "@/components/ui/button";
 import { dailySeries, money, orderTotal, type DB } from "@/lib/crm-logic";
 
 type View = "daily" | "weekly" | "monthly";
 
-export function SalesChart({ db, month, employeeId, title = "Сату түсімі" }: { db: DB; month: string; employeeId?: number; title?: string }) {
+export function SalesChart({ db, month, employeeId, title = "Сату түсімі", chartType = "line" }: { db: DB; month: string; employeeId?: number; title?: string; chartType?: "line" | "bar" }) {
   const [view, setView] = useState<View>("daily");
   const data = useMemo(() => {
     if (view === "daily") return dailySeries(db, month, employeeId).map((d) => ({ label: String(d.day), tip: d.date, amount: d.amount }));
@@ -35,15 +36,15 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
         <h2 className="text-lg font-bold">{title}</h2>
         <div className="flex rounded-full border border-border bg-muted p-1 text-sm">
           {(["daily", "weekly", "monthly"] as View[]).map((v) => (
-            <button key={v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 font-medium capitalize ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            <Button variant="ghost" size="sm" aria-pressed={view === v} key={v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 font-medium capitalize ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
               {{ daily: "Күндік", weekly: "Апталық", monthly: "Айлық" }[v]}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
       <div className="h-72 sm:h-80">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={withDelta} margin={{ left: 8, right: 8, top: 8 }}>
+          <ComposedChart accessibilityLayer data={withDelta} margin={{ left: 8, right: 8, top: 28 }}>
             <defs>
               <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.25} />
@@ -68,6 +69,9 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
                 );
               }}
             />
+            {chartType === "bar" ? <Bar dataKey="amount" name="Түсім" fill="var(--color-chart-2)" radius={[4, 4, 0, 0]} maxBarSize={44}>
+              <LabelList dataKey="amount" position="top" fill="var(--color-muted-foreground)" fontSize={10} formatter={(value: unknown) => typeof value === "number" && value > 0 ? (value >= 1e6 ? `${(value / 1e6).toFixed(1)} млн` : value >= 1e3 ? `${Math.round(value / 1e3)} мың` : String(value)) : ""} />
+            </Bar> : <>
             <Area type="monotone" dataKey="amount" stroke="none" fill="url(#salesFill)" />
             <Line
               type="monotone" dataKey="amount" stroke="var(--color-primary)" strokeWidth={2.5}
@@ -77,10 +81,10 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
               )}
               activeDot={{ r: 6 }}
             />
+            </>}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Жасыл нүктелер: алдыңғы кезеңмен салыстырғанда өсу · қызыл: төмендеу.</p>
     </section>
   );
 }

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDB } from "@/lib/crm-store";
-import { finance, isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, type PaymentMethod } from "@/lib/crm-logic";
+import { localDate, finance, isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, type PaymentMethod } from "@/lib/crm-logic";
 import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
 
 export const Route = createFileRoute("/sales")({
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/sales")({
   component: SalesPage,
 });
 
-const today = () => new Date().toISOString().slice(0, 10);
-const empty = () => ({ product_id: "", quantity: "1", customer_id: "", employee_id: "", unit_price: "", payment_method: "Cash", sale_date: today() });
+const today = () => localDate();
+const empty = () => ({ product_id: "", quantity: "1", employee_id: "", unit_price: "", payment_method: "Cash", sale_date: today() });
 
 function SalesPage() {
   const db = useDB();
@@ -55,7 +55,6 @@ function SalesPage() {
               o,
               i,
               product: db.products.find((p) => p.product_id === i.product_id)?.name ?? `#${i.product_id}`,
-              customer: db.customers.find((c) => c.customer_id === o.customer_id)?.company_name ?? `#${o.customer_id}`,
               seller: db.employees.find((e) => e.employee_id === o.employee_id)?.full_name ?? `#${o.employee_id}`,
             })),
         )
@@ -64,7 +63,7 @@ function SalesPage() {
   );
   const visible = rows.filter(
     (r) =>
-      `${r.o.order_id} ${r.product} ${r.customer} ${r.seller} ${r.o.status}`.toLowerCase().includes(q.trim().toLowerCase()) &&
+      `${r.o.order_id} ${r.product} ${r.seller} ${r.o.status}`.toLowerCase().includes(q.trim().toLowerCase()) &&
       (!from || r.o.order_date >= from) &&
       (!to || r.o.order_date <= to) &&
       (pm === "all" || r.o.payment_method === pm),
@@ -85,7 +84,6 @@ function SalesPage() {
       {
         product_id: Number(form.product_id),
         quantity: Number(form.quantity),
-        customer_id: Number(form.customer_id),
         employee_id: Number(form.employee_id),
         unit_price: Number(form.unit_price),
         payment_method: form.payment_method as PaymentMethod,
@@ -108,7 +106,7 @@ function SalesPage() {
     if (!o || !i) return;
     setEditId(id);
     setForm({
-      product_id: String(i.product_id), quantity: String(i.quantity), customer_id: String(o.customer_id), employee_id: String(o.employee_id),
+      product_id: String(i.product_id), quantity: String(i.quantity), employee_id: String(o.employee_id),
       unit_price: String(i.unit_price), payment_method: o.payment_method ?? "Cash", sale_date: o.order_date,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -167,12 +165,6 @@ function SalesPage() {
           <F label="Сатылған саны">
             <Input type="number" min={1} step={1} className="rounded-full" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
           </F>
-          <F label="Клиент">
-            <select className={selectCls} value={form.customer_id} onChange={(e) => set("customer_id", e.target.value)}>
-              <option value="">Клиентті таңдаңыз…</option>
-              {db.customers.map((c) => <option key={c.customer_id} value={c.customer_id}>{c.company_name}</option>)}
-            </select>
-          </F>
           <F label="Сатушы">
             <select className={selectCls} value={form.employee_id} onChange={(e) => set("employee_id", e.target.value)}>
               <option value="">Сатушыны таңдаңыз…</option>
@@ -185,10 +177,10 @@ function SalesPage() {
           <F label="Төлем әдісі">
             <div className="flex flex-wrap gap-1.5">
               {PAYMENT_METHODS.map((m) => (
-                <button key={m} type="button" onClick={() => set("payment_method", m)}
+                <Button key={m} type="button" variant="ghost" onClick={() => set("payment_method", m)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${form.payment_method === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
                   {payLabel(m)}
-                </button>
+                </Button>
               ))}
             </div>
           </F>
@@ -211,7 +203,7 @@ function SalesPage() {
       <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауар, клиент, сатушы бойынша іздеу…" className="h-10 rounded-full bg-card pl-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауар, сатушы бойынша іздеу…" className="h-10 rounded-full bg-card pl-10" />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 rounded-full bg-card" aria-label="Басталу күні" />
@@ -229,7 +221,7 @@ function SalesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                {["Сату ID", "Күні", "Тауар", "Саны", "Клиент", "Сатушы", "Бірлік бағасы", "Барлығы", "Төлем", "Мәртебе", ""].map((h) => (
+                {["Сату ID", "Күні", "Тауар", "Саны", "Сатушы", "Бірлік бағасы", "Барлығы", "Төлем", "Мәртебе", ""].map((h) => (
                   <th key={h} className="whitespace-nowrap px-4 py-3 font-semibold">{h}</th>
                 ))}
               </tr>
@@ -241,7 +233,6 @@ function SalesPage() {
                   <td className="whitespace-nowrap px-4 py-3">{r.o.order_date}</td>
                   <td className="px-4 py-3 font-semibold">{r.product}</td>
                   <td className="px-4 py-3">{r.i.quantity}</td>
-                  <td className="px-4 py-3">{r.customer}</td>
                   <td className="px-4 py-3">{r.seller}</td>
                   <td className="whitespace-nowrap px-4 py-3">{money(r.i.unit_price)}</td>
                   <td className="whitespace-nowrap px-4 py-3 font-bold">{money(r.i.quantity * r.i.unit_price)}</td>
@@ -260,7 +251,7 @@ function SalesPage() {
                 <p className="truncate font-semibold">#{r.o.order_id} · {r.product} × {r.i.quantity}</p>
                 <Pill tone={statusTone[r.o.status]}>{STATUS_LABEL[r.o.status]}</Pill>
               </div>
-              <p className="truncate text-muted-foreground">{r.o.order_date} · {r.customer} · {r.seller}</p>
+              <p className="truncate text-muted-foreground">{r.o.order_date} · {r.seller}</p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span><b>{money(r.i.quantity * r.i.unit_price)}</b> <span className="text-muted-foreground">· {payLabel(r.o.payment_method)}</span></span>
                 <Actions status={r.o.status} onView={() => setView(r.o.order_id)} onEdit={() => startEdit(r.o.order_id)} onStatus={(s) => changeStatus(r.o.order_id, s)} />
@@ -278,7 +269,7 @@ function SalesPage() {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
               {[
                 ["Күні", viewed.o.order_date], ["Мәртебе", STATUS_LABEL[viewed.o.status]], ["Тауар", viewed.product], ["Саны", viewed.i.quantity],
-                ["Клиент", viewed.customer], ["Сатушы", viewed.seller], ["Бірлік бағасы", money(viewed.i.unit_price)],
+                ["Сатушы", viewed.seller], ["Бірлік бағасы", money(viewed.i.unit_price)],
                 ["Төлем", payLabel(viewed.o.payment_method)], ["Жалпы сома", money(viewed.o.total_amount)],
               ].map(([k, v]) => (
                 <div key={String(k)}><dt className="text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></div>

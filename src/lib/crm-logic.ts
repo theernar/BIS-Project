@@ -143,10 +143,10 @@ export function setOrderStatus(db: DB, orderId: number, status: OrderStatus): { 
     const err = checkStock(db, orderId);
     if (err) return { error: err };
     const n = needs(db, orderId);
-    products = products.map((p) => (n.has(p.product_id) ? { ...p, stock_qty: p.stock_qty - n.get(p.product_id)! } : p));
+    products = products.map((p) => ({ ...p, stock_qty: p.stock_qty - (n.get(p.product_id) ?? 0) }));
   } else if (wasPaid && !willPay) {
     const n = needs(db, orderId);
-    products = products.map((p) => (n.has(p.product_id) ? { ...p, stock_qty: p.stock_qty + n.get(p.product_id)! } : p));
+    products = products.map((p) => ({ ...p, stock_qty: p.stock_qty + (n.get(p.product_id) ?? 0) }));
   }
   return {
     db: { ...db, products, orders: db.orders.map((o) => (o.order_id === orderId ? { ...o, status } : o)) },
@@ -189,7 +189,7 @@ export const isLocked = (s: OrderStatus) => LOCKED.includes(s);
 export type SaleInput = {
   product_id: number;
   quantity: number;
-  customer_id: number;
+  customer_id?: number;
   employee_id: number;
   unit_price: number;
   payment_method: PaymentMethod;
@@ -198,11 +198,10 @@ export type SaleInput = {
 
 /** Registers a completed sale as a Paid order with one item; deducts stock. */
 export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: DB; order_id: number } | { error: string } {
-  if (!db.customers.some((c) => c.customer_id === s.customer_id)) return { error: "Бар клиентті таңдаңыз" };
   if (!db.employees.some((e) => e.employee_id === s.employee_id)) return { error: "Сатушыны таңдаңыз" };
   const p = db.products.find((p) => p.product_id === s.product_id);
-  if (!p) return { error: "Select a product" };
-  if (!Number.isInteger(s.quantity) || s.quantity <= 0) return { error: "Quantity must be a positive whole number" };
+  if (!p) return { error: "Тауарды таңдаңыз" };
+  if (!Number.isInteger(s.quantity) || s.quantity <= 0) return { error: "Саны оң бүтін сан болуы керек" };
   if (!(s.unit_price > 0)) return { error: "Сату бағасы 0-ден жоғары болуы керек" };
   if (!PAYMENT_METHODS.includes(s.payment_method)) return { error: "Төлем әдісін таңдаңыз" };
 
@@ -215,12 +214,13 @@ export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: 
     if ("error" in r) return r;
     base = { ...r.db, order_items: r.db.order_items.filter((i) => i.order_id !== editOrderId), orders: r.db.orders.filter((o) => o.order_id !== editOrderId) };
   }
-  const prod = base.products.find((x) => x.product_id === s.product_id)!;
+  const prod = base.products.find((x) => x.product_id === s.product_id);
+  if (!prod) return { error: "Тауарды таңдаңыз" };
   if (prod.stock_qty < s.quantity) return { error: `"${prod.name}" қоры жеткіліксіз: тек ${prod.stock_qty} дана бар` };
 
   const order_id = editOrderId ?? nextId(db.orders, "order_id");
   const order: Order = {
-    order_id, order_date: s.sale_date, status: "New", customer_id: s.customer_id, employee_id: s.employee_id,
+    order_id, order_date: s.sale_date, status: "New", customer_id: s.customer_id ?? db.orders.find((o) => o.order_id === editOrderId)?.customer_id ?? 0, employee_id: s.employee_id,
     payment_method: s.payment_method, total_amount: s.quantity * s.unit_price,
   };
   const withOrder: DB = {
@@ -233,7 +233,15 @@ export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: 
   return { db: withTotals(r.db), order_id };
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+export const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const today = () => localDate();
+
+/** Today's completed sales, one transaction per order, with totals from all its lines. */
+export function todaySales(db: DB, date = today()) {
+  const transactions = db.orders.filter((o) => o.status === "Paid" && o.order_date === date)
+    .sort((a, b) => b.order_id - a.order_id);
+  return { transactions, total: transactions.reduce((sum, o) => sum + orderTotal(db, o.order_id), 0) };
+}
 
 export function finance(db: DB, now = today()) {
   const paid = db.orders.filter((o) => o.status === "Paid");
