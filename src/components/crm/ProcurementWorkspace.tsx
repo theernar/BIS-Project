@@ -45,7 +45,7 @@ export function ProcurementWorkspace() {
   </div>;
 }
 
-function ProcurementCard({ group, expanded, onToggle, employeeId }: { group: ProcurementGroup; expanded: boolean; onToggle: () => void; employeeId?: number }) {
+function ProcurementCard({ group, expanded, onToggle, employeeId }: { group: ProcurementGroup; expanded: boolean; onToggle: () => void; employeeId: number | undefined }) {
   const db = useDB();
   const stats = procurementSummary(group);
   const movements = (db.stock_movements ?? []).filter((m) => m.procurement_id === group.procurement_id).slice().reverse();
@@ -59,7 +59,7 @@ function ProcurementCard({ group, expanded, onToggle, employeeId }: { group: Pro
   </article>;
 }
 
-function ReceiptLine({ groupId, line, employeeId }: { groupId: number; line: ProcurementLine; employeeId?: number }) {
+function ReceiptLine({ groupId, line, employeeId }: { groupId: number; line: ProcurementLine; employeeId: number | undefined }) {
   const [value, setValue] = useState<string | null>(null);
   const actual = value ?? String(line.received);
   const apply = (qty: number) => {
