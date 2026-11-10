@@ -8,9 +8,9 @@ export const Route = createFileRoute("/employees")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Қызметкерлер — Ordo CRM" },
+      { title: "Қызметкерлер — Aza Market" },
       { name: "description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
-      { property: "og:title", content: "Қызметкерлер — Ordo CRM" },
+      { property: "og:title", content: "Қызметкерлер — Aza Market" },
       { property: "og:description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
     ],
   }),

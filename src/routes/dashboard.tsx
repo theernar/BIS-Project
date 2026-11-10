@@ -13,9 +13,9 @@ export const Route = createFileRoute("/dashboard")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Шолу — Ordo CRM | ERP" },
+      { title: "Шолу — Aza Market" },
       { name: "description", content: "Сатулар, қызметкерлер, тауарлар және қойма құнына шолу." },
-      { property: "og:title", content: "Шолу — Ordo CRM | ERP" },
+      { property: "og:title", content: "Шолу — Aza Market" },
       { property: "og:description", content: "Сатулар, қызметкерлер, тауарлар және қойма құнына шолу." },
     ],
   }),

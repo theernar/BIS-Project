@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Boxes className="h-4 w-4" />
             </span>
-            <span>Ordo<span className="text-muted-foreground">.crm</span></span>
+            <span>Aza <span className="text-muted-foreground">Market</span></span>
           </Link>
           <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft xl:flex">
             {NAV.map((n) => (

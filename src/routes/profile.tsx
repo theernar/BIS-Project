@@ -12,9 +12,9 @@ export const Route = createFileRoute("/profile")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Менің сатушы аккаунтым — Ordo CRM" },
+      { title: "Менің сатушы аккаунтым — Aza Market" },
       { name: "description", content: "Айлық айналымы, сату тарихы және нәтижелері бар сатушының жеке профилі." },
-      { property: "og:title", content: "Менің сатушы аккаунтым — Ordo CRM" },
+      { property: "og:title", content: "Менің сатушы аккаунтым — Aza Market" },
       { property: "og:description", content: "Айлық айналымы, сату тарихы және нәтижелері бар сатушының жеке профилі." },
     ],
   }),

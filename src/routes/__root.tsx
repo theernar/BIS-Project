@@ -83,13 +83,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ordo CRM | ERP" },
+      { title: "Aza Market" },
       { name: "description", content: "Сатулар, тауарлар және қойма үшін жеңіл CRM және ERP." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#161b15" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "CRM ERP" },
+      { name: "apple-mobile-web-app-title", content: "Aza Market" },
           ],
     links: [
       {

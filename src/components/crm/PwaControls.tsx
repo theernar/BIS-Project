@@ -39,6 +39,6 @@ export function PwaControls() {
   return <>
     {offline && <div role="status" className="border-b border-border bg-warning px-4 py-3 text-center text-sm text-warning-foreground"><WifiOff className="mr-2 inline h-4 w-4" />Сіз желіден тыссыз. Сақталған беттер қолжетімді; кіру немесе сатуды өзгерту үшін қайта қосылыңыз.</div>}
     {(prompt || ios) && <div className="flex justify-end border-b border-border bg-background px-4 py-2"><Button variant="lime" onClick={() => void install()}><Download />Қолданбаны орнату</Button></div>}
-    <Dialog open={help} onOpenChange={setHelp}><DialogContent><DialogHeader><DialogTitle>CRM ERP орнату</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Бұл сайтты Safari-де ашып, <Share className="inline h-4 w-4" /> «Бөлісу» батырмасын басыңыз, содан кейін «Басты экранға қосу» және «Қосу» таңдаңыз.</p></DialogContent></Dialog>
+    <Dialog open={help} onOpenChange={setHelp}><DialogContent><DialogHeader><DialogTitle>Aza Market орнату</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Бұл сайтты Safari-де ашып, <Share className="inline h-4 w-4" /> «Бөлісу» батырмасын басыңыз, содан кейін «Басты экранға қосу» және «Қосу» таңдаңыз.</p></DialogContent></Dialog>
   </>;
 }

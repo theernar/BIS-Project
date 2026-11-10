@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "CRM ERP Business Manager",
-  "short_name": "CRM ERP",
-  "description": "Manage customers, inventory, orders, and sales with Ordo CRM.",
+  "name": "Aza Market",
+  "short_name": "Aza Market",
+  "description": "Manage customers, inventory, orders, and sales with Aza Market.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

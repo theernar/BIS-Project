@@ -18,9 +18,9 @@ export const Route = createFileRoute("/defects")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Ақаулы тауарлар — Ordo CRM" },
+      { title: "Ақаулы тауарлар — Aza Market" },
       { name: "description", content: "Бүлінген және сатылмайтын тауарларды, қоймадан алынған қорды және қаржылық шығынды бақылау." },
-      { property: "og:title", content: "Ақаулы тауарлар — Ordo CRM" },
+      { property: "og:title", content: "Ақаулы тауарлар — Aza Market" },
       { property: "og:description", content: "Бүлінген және сатылмайтын тауарларды, қоймадан алынған қорды және қаржылық шығынды бақылау." },
     ],
   }),
