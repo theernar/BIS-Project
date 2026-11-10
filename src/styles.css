@@ -176,3 +176,17 @@
 @utility pastel-4 { background: var(--pastel-4); }
 @utility pastel-5 { background: var(--pastel-5); }
 @utility pastel-6 { background: var(--pastel-6); }
+
+/* Login page brand (matches the provided login reference) */
+:root {
+  --login-brand: oklch(0.5 0.19 22);
+  --login-brand-soft: oklch(0.65 0.2 20);
+  --login-brand-foreground: oklch(0.99 0 0);
+}
+@theme inline {
+  --color-login-brand: var(--login-brand);
+  --color-login-brand-soft: var(--login-brand-soft);
+  --color-login-brand-foreground: var(--login-brand-foreground);
+  --font-login: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+@utility login-wave { background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand)); }
