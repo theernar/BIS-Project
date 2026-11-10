@@ -177,11 +177,11 @@
 @utility pastel-5 { background: var(--pastel-5); }
 @utility pastel-6 { background: var(--pastel-6); }
 
-/* Login page brand (matches the provided login reference) */
+/* Login page brand (lime, matches the main interface accent) */
 :root {
-  --login-brand: oklch(0.5 0.19 22);
-  --login-brand-soft: oklch(0.65 0.2 20);
-  --login-brand-foreground: oklch(0.99 0 0);
+  --login-brand: oklch(0.8888 0.1899 121.95);
+  --login-brand-soft: oklch(0.93 0.12 121);
+  --login-brand-foreground: oklch(0.22 0.04 125);
 }
 @theme inline {
   --color-login-brand: var(--login-brand);

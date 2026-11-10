@@ -54,7 +54,7 @@ export function LoginScreen() {
               <p className="mt-1.5 text-sm text-muted-foreground">Телефон аксессуарлары</p>
             </div>
           </div>
-          <h1 className="mt-9 text-[2.15rem] font-bold leading-[1.2] tracking-tight">Сәлем! Жұмысқа қош келдіңіз. ❤️</h1>
+          <h1 className="mt-9 text-[2.15rem] font-bold leading-[1.2] tracking-tight">Сәлем! Жұмысқа қош келдіңіз. 💚</h1>
           <p className="mt-6 border-l-[3px] border-login-brand pl-4 text-[0.95rem] leading-relaxed text-muted-foreground">
             Бүгінгі сатылымыңыз <b className="font-bold text-foreground">50 000 ₸</b>-ден асса — бізден <b className="font-bold text-foreground">арнайы бонус</b>, ал <b className="font-bold text-foreground">70 000 ₸</b>-ден асса — бонуспен бірге дәмді кешкі ас та бізден!
           </p>
