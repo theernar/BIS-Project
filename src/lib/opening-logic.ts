@@ -19,7 +19,7 @@ export function almatyParts(at: Date): { date: string; time: string } {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   });
   const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}:${p.second}` };
+  return { date: `${p["year"]}-${p["month"]}-${p["day"]}`, time: `${p["hour"]}:${p["minute"]}:${p["second"]}` };
 }
 
 /** Adds an opening record; a repeated id (refresh / reopen of the same session) is ignored. */
