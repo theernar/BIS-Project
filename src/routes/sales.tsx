@@ -141,7 +141,7 @@ function Welcome({ onOpen }: { onOpen: (sellerName: string, date: string) => voi
 
 /* ---------------- Open cash register: sale form + history + daily summary ---------------- */
 
-function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typeof import("@/lib/crm-store").getDB>; cash: CashSession; sessionEmployeeId?: number; onClose: () => void }) {
+function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typeof import("@/lib/crm-store").getDB>; cash: CashSession; sessionEmployeeId: number | undefined; onClose: () => void }) {
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState<number | null>(null);
   const [view, setView] = useState<number | null>(null);
