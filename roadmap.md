@@ -17,4 +17,4 @@
 - [x] Remove the install-app button; keep the offline banner.
 - [x] Restrict employees/expenses pages and product purchase price to administrators.
 - [x] Rebuild Sales as a daily cash register: welcome screen, open/close register, Kaspi/Halyk/Қолма-қол breakdown.
-- [x] Replace native dropdowns and date inputs with styled Select and DatePicker components app-wide.
+- [x] Replace native dropdowns and date inputs with styled Select and DatePicker components app-wide.- [x] Admin-only monthly report; seller-name-free cash opening screen; store opening time log + monthly stats.

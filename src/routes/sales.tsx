@@ -13,11 +13,12 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
 import { useDB } from "@/lib/crm-store";
 import { useSession } from "@/lib/session";
-import { localDate, isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, sellerName, type PaymentMethod } from "@/lib/crm-logic";
+import { isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, sellerName, type PaymentMethod } from "@/lib/crm-logic";
 import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
+import { recordStoreOpening } from "@/lib/expense-actions";
+import { almatyParts } from "@/lib/opening-logic";
 
 export const Route = createFileRoute("/sales")({
   head: () => ({
@@ -33,9 +34,8 @@ export const Route = createFileRoute("/sales")({
   component: SalesPage,
 });
 
-const today = () => localDate();
 
-type CashSession = { sellerName: string; date: string };
+type CashSession = { sellerName: string; date: string; openingId?: string };
 const SESSION_KEY = "crm-cash-session";
 
 function loadSession(): CashSession | null {
@@ -43,7 +43,7 @@ function loadSession(): CashSession | null {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    return s?.sellerName && s?.date ? { sellerName: String(s.sellerName), date: String(s.date) } : null;
+    return s?.sellerName && s?.date ? { sellerName: String(s.sellerName), date: String(s.date), ...(s.openingId ? { openingId: String(s.openingId) } : {}) } : null;
   } catch {
     return null;
   }
@@ -56,8 +56,14 @@ function SalesPage() {
   const session = useSession();
   const [cash, setCash] = useState<CashSession | null>(() => (typeof window === "undefined" ? null : loadSession()));
 
-  const openRegister = (sellerName: string, date: string) => {
-    const s = { sellerName: sellerName.trim(), date };
+  const openRegister = () => {
+    if (!session) return;
+    const now = new Date();
+    const { date, time } = almatyParts(now);
+    const openingId = `${session.employee_id}-${now.getTime()}`;
+    const s: CashSession = { sellerName: session.full_name, date, openingId };
+    recordStoreOpening({ opening_id: openingId, employee_id: session.employee_id, full_name: session.full_name, date, time, opened_at: now.toISOString() });
+    toast.success("Касса ашылды", { description: `${session.full_name} · ${date} · ${time.slice(0, 5)}` });
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(s));
     } catch {
@@ -80,7 +86,7 @@ function SalesPage() {
       {cash ? (
         <Register db={db} cash={cash} sessionEmployeeId={session?.employee_id} onClose={closeRegister} />
       ) : (
-        <Welcome onOpen={openRegister} />
+        <Welcome name={session?.full_name} onOpen={openRegister} />
       )}
     </div>
   );
@@ -88,52 +94,33 @@ function SalesPage() {
 
 /* ---------------- Welcome screen: open the daily cash register ---------------- */
 
-function Welcome({ onOpen }: { onOpen: (sellerName: string, date: string) => void }) {
-  const [name, setName] = useState("");
-  const [date, setDate] = useState(today());
-
-  const submit = () => {
-    if (!name.trim()) {
-      toast.error("Сатушының аты-жөнін енгізіңіз");
-      return;
-    }
-    if (!date) {
-      toast.error("Жұмыс күнін таңдаңыз");
-      return;
-    }
-    onOpen(name, date);
-    toast.success("Касса ашылды", { description: `${name.trim()} · ${date}` });
+function Welcome({ name, onOpen }: { name: string | undefined; onOpen: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const click = () => {
+    if (busy || !name) return; // one opening record per click
+    setBusy(true);
+    onOpen();
   };
-
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center pt-6 text-center sm:pt-14">
-      <span className="grid h-20 w-20 place-items-center rounded-3xl bg-accent shadow-soft">
-        <Store className="h-9 w-9 text-accent-foreground" />
-      </span>
-      <h1 className="mt-6 text-2xl font-extrabold tracking-tight sm:text-3xl">Қош келдіңіз!</h1>
-      <p className="mt-2 text-muted-foreground">Бүгінгі жұмысыңызға сәттілік тілейміз!</p>
-      <div className="mt-8 w-full rounded-3xl border border-border bg-card p-6 text-left shadow-soft sm:p-8">
-        <div className="grid gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="cash-name">Сатушының аты-жөні</Label>
-            <Input
-              id="cash-name"
-              className="h-10 rounded-full bg-card px-4"
-              placeholder="мысалы, Айгерім Серікқызы"
-              value={name}
-              maxLength={80}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
-            />
+    <div className="relative mx-auto max-w-3xl overflow-hidden rounded-[2rem] border border-border bg-card px-6 py-14 text-center shadow-soft sm:px-12 sm:py-20">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-banner blur-3xl" />
+      <div className="relative flex flex-col items-center">
+        <span className="grid h-20 w-20 place-items-center rounded-3xl bg-accent shadow-soft">
+          <Store className="h-9 w-9 text-accent-foreground" />
+        </span>
+        <p className="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">Aza Market · Касса</p>
+        <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">Қайырлы таң!</h1>
+        <p className="mt-3 max-w-md text-lg text-muted-foreground sm:text-xl">Бүгінгі жұмысыңызға сәттілік тілейміз!</p>
+        {name && (
+          <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-border bg-background px-2 py-2 pr-5">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{name[0]}</span>
+            <span className="text-sm font-semibold">{name}</span>
           </div>
-          <div className="grid gap-1.5">
-            <Label>Күні</Label>
-            <DatePicker value={date} onChange={setDate} aria-label="Жұмыс күні" />
-          </div>
-          <Button variant="lime" size="lg" className="mt-2 w-full rounded-full" onClick={submit}>
-            <CheckCircle2 className="h-4 w-4" /> Кассаны ашу
-          </Button>
-        </div>
+        )}
+        <Button variant="lime" size="lg" className="mt-8 h-14 rounded-full px-10 text-base font-bold" disabled={busy || !name} onClick={click}>
+          <CheckCircle2 className="h-5 w-5" /> Кассаны ашу
+        </Button>
       </div>
     </div>
   );

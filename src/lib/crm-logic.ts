@@ -47,6 +47,7 @@ export type DB = {
   procurements?: ProcurementGroup[];
   stock_movements?: StockMovement[];
   expenses?: import("./expense-logic").Expense[];
+  store_openings?: import("./opening-logic").StoreOpening[];
 };
 
 export type Defect = {

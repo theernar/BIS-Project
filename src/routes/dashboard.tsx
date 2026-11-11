@@ -8,6 +8,9 @@ import { PageHeader } from "@/components/crm/AppShell";
 import { SalesChart } from "@/components/crm/SalesChart";
 import { Award, CalendarDays, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useIsAdmin } from "@/lib/session";
+import { almatyParts, monthOpenings } from "@/lib/opening-logic";
+import { Clock } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -25,6 +28,8 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const db = useDB();
+  const admin = useIsAdmin();
+  const openings = monthOpenings(db, almatyParts(new Date()).date.slice(0, 7));
   const prev = bestSellerReport(db, previousMonth());
   const month = localDate().slice(0, 7);
   const ms = monthStats(db, month);
@@ -50,7 +55,7 @@ function Dashboard() {
           </Button>
         }
       />
-      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className={`mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 ${admin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
           <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-2 grid h-9 w-9 place-items-center rounded-xl"><CalendarDays className="h-4 w-4 text-foreground" /></span>Айлық түсім</div>
           <p className="truncate text-3xl font-extrabold tracking-tight">{money(ms.revenue)}</p>
@@ -61,11 +66,11 @@ function Dashboard() {
           <p className="truncate text-xl font-extrabold">{prev?.employee?.full_name ?? "Өткен айда сату жоқ"}</p>
           <p className="text-sm font-semibold text-primary">{prev ? money(prev.revenue) : "—"}</p>
         </Link>
-        <Link to="/reports/previous-month" className="rounded-3xl border border-border bg-banner p-5 shadow-soft transition-transform hover:-translate-y-0.5">
+        {admin && <Link to="/reports/previous-month" className="rounded-3xl border border-border bg-banner p-5 shadow-soft transition-transform hover:-translate-y-0.5">
           <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="grid h-9 w-9 place-items-center rounded-xl bg-card"><TrendingUp className="h-4 w-4 text-foreground" /></span>Есеп<ArrowRight className="ml-auto h-4 w-4" /></div>
           <p className="text-xl font-extrabold">Өткен ай жайлы мәліметтер</p>
           <p className="text-sm text-muted-foreground">Айналым, таза пайда, шығындар</p>
-        </Link>
+        </Link>}
         <div className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
           {topProd?.image_url ? <img src={topProd.image_url} alt={topProd.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" /> : <span className="pastel-4 grid h-20 w-20 shrink-0 place-items-center rounded-2xl"><Package className="h-6 w-6" /></span>}
           <div className="min-w-0">
@@ -116,6 +121,32 @@ function Dashboard() {
           </div>
           <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-4 font-bold"><span>Бүгінгі сатылымдардың жалпы сомасы</span><span>{money(salesToday.total)}</span></div>
         </section>
+
+        {admin && (
+          <section className="rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Clock className="h-5 w-5" /> Осы айда дүкен қай уақыттарда ашылды?</h2>
+            {openings.length === 0 ? (
+              <p className="py-6 text-sm text-muted-foreground">Осы айда касса ашылмаған.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <th className="px-3 py-2 font-semibold">Күні</th><th className="px-3 py-2 font-semibold">Ашылу уақыты</th><th className="px-3 py-2 font-semibold">Қызметкер</th>
+                  </tr></thead>
+                  <tbody>
+                    {openings.map((o) => (
+                      <tr key={o.opening_id} className="border-b border-border/60 last:border-0">
+                        <td className="whitespace-nowrap px-3 py-2.5">{o.date}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.time.slice(0, 5)}</td>
+                        <td className="px-3 py-2.5">{o.full_name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="rounded-3xl border border-border bg-card p-5 shadow-soft">
           <h2 className="mb-3 text-lg font-bold">Белсенділік және ескертулер</h2>

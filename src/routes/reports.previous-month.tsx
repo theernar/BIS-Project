@@ -3,7 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ImagePlus, PackageX } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/crm/AppShell";
-import { Avatar, monthLabel } from "@/components/crm/AdminOnly";
+import { AdminOnly, Avatar, monthLabel } from "@/components/crm/AdminOnly";
+import { openingStats } from "@/lib/opening-logic";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDB } from "@/lib/crm-store";
 import { dailySeries, defectLoss, money, monthStats } from "@/lib/crm-logic";
@@ -26,6 +27,10 @@ export const Route = createFileRoute("/reports/previous-month")({
 const card = "rounded-3xl border border-border bg-card p-5 shadow-soft";
 
 function Report() {
+  return <AdminOnly><ReportBody /></AdminOnly>;
+}
+
+function ReportBody() {
   const db = useDB();
   const months = availableMonths(db);
   const [month, setMonth] = useState(previousMonth());
@@ -35,6 +40,7 @@ function Report() {
   const topP = monthStats(db, month).products[0];
   const topProd = topP && db.products.find((p) => p.product_id === topP.product_id);
   const defects = monthDefects(db, month);
+  const op = openingStats(db, month);
   const totalLoss = defects.reduce((s, d) => s + defectLoss(d), 0);
 
   return (
@@ -72,6 +78,18 @@ function Report() {
           <p className="text-xs text-muted-foreground">{money(rep.turnover)} − {money(rep.totalExpenses)}</p>
         </section>
       </div>
+      <section className={`${card} mb-6`} data-testid="opening-stats">
+        <h2 className="mb-4 text-lg font-bold">Дүкеннің ашылу уақыты</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {([["Дүкеннің орташа ашылу уақыты", op?.average], ["Ең ерте ашылған уақыт", op?.earliest], ["Ең кеш ашылған уақыт", op?.latest]] as const).map(([k, v]) => (
+            <div key={k} className="rounded-2xl bg-muted p-4">
+              <p className="text-sm text-muted-foreground">{k}</p>
+              <p className="mt-1 text-3xl font-extrabold tracking-tight">{v ?? "—"}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">{op ? `${op.days} ашылған күн бойынша есептелді (Алматы уақыты)` : "Бұл айда касса ашылған күн тіркелмеген."}</p>
+      </section>
       <section className={`${card} mb-6`}>
         <h2 className="mb-4 text-lg font-bold">Күндік касса айналымы</h2>
         <div className="h-72 sm:h-80">

@@ -25,6 +25,7 @@ export function availableMonths(db: DB): string[] {
   for (const o of db.orders) set.add(o.order_date.slice(0, 7));
   for (const d of db.defects) set.add(d.reported_date.slice(0, 7));
   for (const e of db.expenses ?? []) set.add(e.expense_date.slice(0, 7));
+  for (const o of db.store_openings ?? []) set.add(o.date.slice(0, 7));
   return [...set].sort().reverse();
 }
 
