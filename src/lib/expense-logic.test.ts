@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seed } from "./crm-seed";
 import { withTotals, type DB } from "./crm-logic";
-import { bestSellerReport, monthReport, previousMonth, removeExpense, upsertExpense } from "./expense-logic";
+import { availableMonths, bestSellerReport, monthDefects, monthReport, previousMonth, removeExpense, upsertExpense } from "./expense-logic";
 
 const base = (): DB => withTotals({ ...seed, expenses: [] });
 
@@ -30,6 +30,30 @@ describe("expense reports", () => {
   });
   it("rejects non-positive amounts", () => {
     expect(upsertExpense(base(), { title: "X", description: "", category: "Басқа", amount: 0, expense_date: "2026-10-01" })).toHaveProperty("error");
+  });
+  it("monthDefects returns only defects reported in the selected month", () => {
+    const db = base();
+    const d: DB = { ...db, defects: [
+      { defect_id: 1, product_id: 1, quantity: 2, reason: "a", cost_price: 100, employee_id: 1, reported_date: "2026-10-05" },
+      { defect_id: 2, product_id: 1, quantity: 3, reason: "b", cost_price: 100, employee_id: 1, reported_date: "2026-11-01" },
+    ] };
+    expect(monthDefects(d, "2026-10").map((x) => x.defect_id)).toEqual([1]);
+    expect(monthDefects(d, "2026-11").map((x) => x.defect_id)).toEqual([2]);
+    expect(monthDefects(d, "2026-09")).toEqual([]);
+  });
+  it("availableMonths collects months from orders, defects and expenses, newest first, and always includes the previous month", () => {
+    const db = base();
+    const d: DB = { ...db,
+      orders: [{ order_id: 1, order_date: "2026-08-12", status: "Paid", customer_id: 0, employee_id: 1, payment_method: "Cash", total_amount: 0 }],
+      defects: [{ defect_id: 1, product_id: 1, quantity: 1, reason: "a", cost_price: 100, employee_id: 1, reported_date: "2026-10-05" }],
+      expenses: [{ expense_id: 1, title: "t", description: "", category: "Басқа", amount: 1, expense_date: "2026-09-20" }],
+    };
+    const months = availableMonths(d);
+    expect(months).toContain("2026-08");
+    expect(months).toContain("2026-09");
+    expect(months).toContain("2026-10");
+    expect(months).toContain(previousMonth());
+    expect([...months].sort().reverse()).toEqual(months);
   });
   it("best seller ignores cancelled/refunded sales", () => {
     const db = base();

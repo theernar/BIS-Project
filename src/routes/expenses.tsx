@@ -19,9 +19,9 @@ export const Route = createFileRoute("/expenses")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "Осы айдағы жалпы шығындар — Aza Market" },
+      { title: "Ай шығындары — Aza Market" },
       { name: "description", content: "Кассадан төленген айлық шығындарды тіркеу және бақылау." },
-      { property: "og:title", content: "Осы айдағы жалпы шығындар — Aza Market" },
+      { property: "og:title", content: "Ай шығындары — Aza Market" },
       { property: "og:description", content: "Кассадан төленген айлық шығындарды тіркеу және бақылау." },
     ],
   }),
@@ -59,7 +59,7 @@ function ExpensesPage() {
 
   return (
     <div>
-      <PageHeader title="Осы айдағы жалпы шығындар" action={<Button variant="lime" size="lg" className="rounded-full" onClick={() => open()}><Plus className="h-4 w-4" /> Жаңа шығын</Button>} />
+      <PageHeader title="Ай шығындары" action={<Button variant="lime" size="lg" className="rounded-full" onClick={() => open()}><Plus className="h-4 w-4" /> Жаңа шығын</Button>} />
       <div className="mb-6 flex items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-card"><Wallet className="h-5 w-5" /></span>
         <div className="min-w-0">

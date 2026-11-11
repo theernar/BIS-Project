@@ -1,4 +1,4 @@
-import { localDate, monthStats, nextId, orderTotal, type DB } from "./crm-logic";
+import { localDate, monthStats, nextId, orderTotal, type DB, type Defect } from "./crm-logic";
 
 export type Expense = { expense_id: number; title: string; description: string; category: string; amount: number; expense_date: string };
 export const EXPENSE_CATEGORIES = ["Жалдау", "Коммуналдық", "Жалақы", "Тауар сатып алу", "Жеткізу", "Жарнама", "Шаруашылық", "Басқа"];
@@ -14,6 +14,19 @@ export function previousMonth(date = new Date()) {
 
 export const monthExpenses = (db: DB, month: string) =>
   (db.expenses ?? []).filter((e) => e.expense_date.slice(0, 7) === month).sort((a, b) => a.expense_date.localeCompare(b.expense_date));
+
+/** Defect records of a month, by reported date. */
+export const monthDefects = (db: DB, month: string): Defect[] =>
+  db.defects.filter((d) => d.reported_date.slice(0, 7) === month).sort((a, b) => a.reported_date.localeCompare(b.reported_date));
+
+/** Every month present in sales, expenses or defects, newest first; always includes the previous month. */
+export function availableMonths(db: DB): string[] {
+  const set = new Set<string>([previousMonth()]);
+  for (const o of db.orders) set.add(o.order_date.slice(0, 7));
+  for (const d of db.defects) set.add(d.reported_date.slice(0, 7));
+  for (const e of db.expenses ?? []) set.add(e.expense_date.slice(0, 7));
+  return [...set].sort().reverse();
+}
 
 export const expensesTotal = (rows: Expense[]) => rows.reduce((s, e) => s + e.amount, 0);
 

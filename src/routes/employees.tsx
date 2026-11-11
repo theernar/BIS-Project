@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EntityPage } from "@/components/crm/EntityPage";
+import { AdminOnly } from "@/components/crm/AdminOnly";
 import { useDB, getDB, setDB } from "@/lib/crm-store";
 import { nextId, type Employee } from "@/lib/crm-logic";
 
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/employees")({
       { property: "og:description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
     ],
   }),
-  component: EmployeesPage,
+  component: () => <AdminOnly><EmployeesPage /></AdminOnly>,
 });
 
 function EmployeesPage() {

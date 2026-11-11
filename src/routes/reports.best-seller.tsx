@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/crm/AppShell";
-import { AdminOnly, Avatar, monthLabel } from "@/components/crm/AdminOnly";
+import { Avatar, monthLabel } from "@/components/crm/AdminOnly";
 import { useDB } from "@/lib/crm-store";
 import { money } from "@/lib/crm-logic";
 import { BONUS_THRESHOLD, DINNER_THRESHOLD, bestSellerReport, previousMonth } from "@/lib/expense-logic";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/reports/best-seller")({
       { property: "og:description", content: "Өткен күнтізбелік айдағы ең көп түсім әкелген сатушы." },
     ],
   }),
-  component: () => <AdminOnly><BestSeller /></AdminOnly>,
+  component: BestSeller,
 });
 
 function BestSeller() {

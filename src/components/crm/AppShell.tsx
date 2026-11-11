@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/dashboard", label: "Шолу" },
-  { to: "/employees", label: "Қызметкерлер" },
   { to: "/products", label: "Тауарлар" },
   { to: "/sales", label: "Сатулар" },
   { to: "/orders", label: "Тапсырыстар" },
   { to: "/defects", label: "Ақаулы тауарлар" },
 ] as const;
-const ADMIN_NAV = [{ to: "/expenses", label: "Осы айдағы жалпы шығындар" }] as const;
+const ADMIN_NAV = [
+  { to: "/employees", label: "Қызметкерлер" },
+  { to: "/expenses", label: "Ай шығындары" },
+] as const;
 
 const linkCls = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 const activeCls = "bg-primary text-primary-foreground hover:text-primary-foreground";

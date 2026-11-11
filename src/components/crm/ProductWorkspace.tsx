@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { PageHeader } from "@/components/crm/AppShell";
 import { Pill, selectCls } from "@/components/crm/EntityPage";
 import { useDB, getDB, setDB } from "@/lib/crm-store";
+import { useIsAdmin } from "@/lib/session";
 import { isLowStock, LOW_STOCK_THRESHOLD, money, nextId, type Product } from "@/lib/crm-logic";
 
 type Form = {
@@ -39,6 +40,7 @@ const toForm = (p: Product): Form => ({
 export function ProductWorkspace({ productId }: { productId?: string }) {
   const navigate = useNavigate();
   const db = useDB();
+  const admin = useIsAdmin();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [stock, setStock] = useState("all");
@@ -261,7 +263,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
               </div>
               <div className="min-w-0 space-y-8">
                 <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">Тауар мәліметтері</h2><Detail label="Түпнұсқа атауы" value={viewing.name} /><Detail label="Санат" value={viewing.category || "Көрсетілмеген"} /><Detail label="Сатып алу көзі" value={viewing.supplier_name || "Көрсетілмеген"} /></section>
-                <section className="grid grid-cols-1 gap-5 border-b border-border pb-6 sm:grid-cols-2"><Detail label="Сатып алу бағасы" value={Number.isFinite(viewing.cost_price) ? money(viewing.cost_price) : "Көрсетілмеген"} /><Detail label="Сату бағасы" value={money(viewing.price)} strong /><Detail label="Қордағы жалпы саны" value={`${viewing.stock_qty} дана`} /></section>
+                <section className="grid grid-cols-1 gap-5 border-b border-border pb-6 sm:grid-cols-2">{admin && <Detail label="Сатып алу бағасы" value={Number.isFinite(viewing.cost_price) ? money(viewing.cost_price) : "Көрсетілмеген"} />}<Detail label="Сату бағасы" value={money(viewing.price)} strong /><Detail label="Қордағы жалпы саны" value={`${viewing.stock_qty} дана`} /></section>
                 <section><h2 className="mb-3 text-lg font-bold">Тауар сипаттамасы</h2><p className="whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{viewing.description || "Көрсетілмеген"}</p></section>
               </div>
             </div>
@@ -334,11 +336,13 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 <Input id="p-supplier" maxLength={120} className="rounded-full" value={editing.form.supplier_name} onChange={(e) => set("supplier_name", e.target.value)} />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="p-cost">Сатып алу бағасы (₸)</Label>
-                  <Input id="p-cost" type="number" min={0} step="0.01" className="rounded-full" value={editing.form.cost_price} onChange={(e) => set("cost_price", e.target.value)} />
-                </div>
+              <div className={`grid gap-3 ${admin ? "grid-cols-2" : ""}`}>
+                {admin && (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="p-cost">Сатып алу бағасы (₸)</Label>
+                    <Input id="p-cost" type="number" min={0} step="0.01" className="rounded-full" value={editing.form.cost_price} onChange={(e) => set("cost_price", e.target.value)} />
+                  </div>
+                )}
                 <div className="grid gap-1.5">
                   <Label htmlFor="p-price">Сату бағасы (₸)</Label>
                   <Input id="p-price" type="number" min={0} step="0.01" className="rounded-full" value={editing.form.price} onChange={(e) => set("price", e.target.value)} />

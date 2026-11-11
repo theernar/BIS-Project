@@ -1,41 +1,59 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ImagePlus, PackageX } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/crm/AppShell";
-import { AdminOnly, Avatar, monthLabel } from "@/components/crm/AdminOnly";
+import { Avatar, monthLabel } from "@/components/crm/AdminOnly";
+import { selectCls } from "@/components/crm/EntityPage";
 import { useDB } from "@/lib/crm-store";
-import { dailySeries, money } from "@/lib/crm-logic";
-import { bestSellerReport, monthReport, previousMonth } from "@/lib/expense-logic";
+import { dailySeries, defectLoss, money, monthStats } from "@/lib/crm-logic";
+import { availableMonths, bestSellerReport, monthDefects, monthReport, previousMonth } from "@/lib/expense-logic";
 
 export const Route = createFileRoute("/reports/previous-month")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "Өткен ай жайлы мәліметтер — Aza Market" },
-      { name: "description", content: "Өткен айдың айналымы, таза пайдасы, күндік сатулары және шығындары." },
-      { property: "og:title", content: "Өткен ай жайлы мәліметтер — Aza Market" },
-      { property: "og:description", content: "Өткен айдың айналымы, таза пайдасы, күндік сатулары және шығындары." },
+      { title: "Айлық мәліметтер — Aza Market" },
+      { name: "description", content: "Таңдалған айдың айналымы, таза пайдасы, күндік сатулары, үздік тауары мен ақаулы тауарлары." },
+      { property: "og:title", content: "Айлық мәліметтер — Aza Market" },
+      { property: "og:description", content: "Таңдалған айдың айналымы, таза пайдасы, күндік сатулары, үздік тауары мен ақаулы тауарлары." },
     ],
   }),
-  component: () => <AdminOnly><Report /></AdminOnly>,
+  component: Report,
 });
 
 const card = "rounded-3xl border border-border bg-card p-5 shadow-soft";
 
 function Report() {
   const db = useDB();
-  const month = previousMonth();
+  const months = availableMonths(db);
+  const [month, setMonth] = useState(previousMonth());
   const best = bestSellerReport(db, month);
   const rep = monthReport(db, month);
   const daily = dailySeries(db, month);
+  const topP = monthStats(db, month).products[0];
+  const topProd = topP && db.products.find((p) => p.product_id === topP.product_id);
+  const defects = monthDefects(db, month);
+  const totalLoss = defects.reduce((s, d) => s + defectLoss(d), 0);
+
   return (
     <div>
       <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Шолу</Link>
-      <PageHeader title="Өткен ай жайлы мәліметтер" />
+      <PageHeader
+        title="Ай жайлы мәліметтер"
+        action={
+          <select className={selectCls} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Айды таңдау">
+            {months.map((m) => (
+              <option key={m} value={m}>{monthLabel(m)}</option>
+            ))}
+          </select>
+        }
+      />
+      <p className="-mt-4 mb-6 text-sm capitalize text-muted-foreground">Есепті кезең: <b className="text-foreground">{monthLabel(month)}</b></p>
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <section className={card}>
-          <p className="mb-3 text-sm text-muted-foreground">Өткен айдың үздік сатушысы</p>
+          <p className="mb-3 text-sm text-muted-foreground">Айдың үздік сатушысы</p>
           <div className="flex items-center gap-3">
             <Avatar name={best?.employee?.full_name} size="h-12 w-12 text-xl" />
             <p className="truncate text-lg font-extrabold">{best ? best.employee?.full_name ?? `#${best.employee_id}` : "Сату жоқ"}</p>
@@ -67,6 +85,62 @@ function Report() {
           </ResponsiveContainer>
         </div>
       </section>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className={card}>
+          <h2 className="mb-4 text-lg font-bold">Ең көп сатылған тауар</h2>
+          {topP ? (
+            <div className="flex items-center gap-4">
+              {topProd?.image_url ? (
+                <img src={topProd.image_url} alt={topProd.name} className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
+              ) : (
+                <span className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-muted text-muted-foreground"><ImagePlus className="h-8 w-8" /></span>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-lg font-extrabold">{topProd?.name ?? `Тауар #${topP.product_id}`}</p>
+                <p className="text-sm text-muted-foreground">{topProd?.category ?? "—"}</p>
+                <p className="mt-1 text-sm font-semibold text-primary">{monthLabel(month)} айында {topP.qty} дана сатылды</p>
+              </div>
+            </div>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">Бұл айда сату тіркелмеген.</p>
+          )}
+        </section>
+
+        <section className={card}>
+          <h2 className="mb-4 text-lg font-bold">Ақау шыққан тауарлар</h2>
+          {defects.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-6 text-center">
+              <PackageX className="h-8 w-8 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">Бұл айда ақаулы тауар тіркелмеген.</p>
+            </div>
+          ) : (
+            <>
+              <div className="divide-y divide-border">
+                {defects.map((d) => {
+                  const p = db.products.find((x) => x.product_id === d.product_id);
+                  return (
+                    <div key={d.defect_id} className="flex items-center gap-3 py-3 text-sm">
+                      {p?.image_url ? (
+                        <img src={p.image_url} alt={p.name} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><ImagePlus className="h-5 w-5" /></span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{p?.name ?? `Тауар #${d.product_id}`}</p>
+                        <p className="truncate text-muted-foreground">{d.reported_date} · {d.quantity} дана</p>
+                      </div>
+                      <b className="shrink-0 text-destructive">−{money(defectLoss(d))}</b>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex justify-between border-t border-border pt-4 font-bold"><span>Ақаулы тауарлардан жалпы шығын</span><span className="text-destructive">{money(totalLoss)}</span></div>
+            </>
+          )}
+        </section>
+      </div>
+
       <section className={card}>
         <h2 className="mb-3 text-lg font-bold">Айлық шығындар</h2>
         <div className="divide-y divide-border">

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Boxes, Coins, ShoppingCart, TrendingUp, Users } from "lucide-react";
 import { useDB } from "@/lib/crm-store";
-import { useIsAdmin } from "@/lib/session";
 import { bestSellerReport, previousMonth } from "@/lib/expense-logic";
 import { monthStats, inventoryValue, todaySales, localDate, isLowStock, money, orderTotal, STATUS_LABEL } from "@/lib/crm-logic";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
@@ -26,7 +25,6 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const db = useDB();
-  const admin = useIsAdmin();
   const prev = bestSellerReport(db, previousMonth());
   const month = localDate().slice(0, 7);
   const ms = monthStats(db, month);
@@ -52,32 +50,22 @@ function Dashboard() {
           </Button>
         }
       />
-      <div className={`mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 ${admin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
           <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-2 grid h-9 w-9 place-items-center rounded-xl"><CalendarDays className="h-4 w-4 text-foreground" /></span>Айлық түсім</div>
           <p className="truncate text-3xl font-extrabold tracking-tight">{money(ms.revenue)}</p>
           <p className="text-xs text-muted-foreground">осы айда {ms.count} төленген сату</p>
         </div>
-        {admin ? (
-          <Link to="/reports/best-seller" className="rounded-3xl border border-border bg-card p-5 shadow-soft transition-transform hover:-translate-y-0.5">
-            <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-3 grid h-9 w-9 place-items-center rounded-xl"><Award className="h-4 w-4 text-foreground" /></span>Өткен айдың үздік сатушысы{admin && <ArrowRight className="ml-auto h-4 w-4" />}</div>
-            <p className="truncate text-xl font-extrabold">{prev?.employee?.full_name ?? "Өткен айда сату жоқ"}</p>
-            <p className="text-sm font-semibold text-primary">{prev ? money(prev.revenue) : "—"}</p>
-          </Link>
-        ) : (
-          <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
-            <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-3 grid h-9 w-9 place-items-center rounded-xl"><Award className="h-4 w-4 text-foreground" /></span>Өткен айдың үздік сатушысы{admin && <ArrowRight className="ml-auto h-4 w-4" />}</div>
-            <p className="truncate text-xl font-extrabold">{prev?.employee?.full_name ?? "Өткен айда сату жоқ"}</p>
-            <p className="text-sm font-semibold text-primary">{prev ? money(prev.revenue) : "—"}</p>
-          </div>
-        )}
-        {admin && (
-          <Link to="/reports/previous-month" className="rounded-3xl border border-border bg-banner p-5 shadow-soft transition-transform hover:-translate-y-0.5">
-            <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="grid h-9 w-9 place-items-center rounded-xl bg-card"><TrendingUp className="h-4 w-4 text-foreground" /></span>Есеп<ArrowRight className="ml-auto h-4 w-4" /></div>
-            <p className="text-xl font-extrabold">Өткен ай жайлы мәліметтер</p>
-            <p className="text-sm text-muted-foreground">Айналым, таза пайда, шығындар</p>
-          </Link>
-        )}
+        <Link to="/reports/best-seller" className="rounded-3xl border border-border bg-card p-5 shadow-soft transition-transform hover:-translate-y-0.5">
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="pastel-3 grid h-9 w-9 place-items-center rounded-xl"><Award className="h-4 w-4 text-foreground" /></span>Өткен айдың үздік сатушысы<ArrowRight className="ml-auto h-4 w-4" /></div>
+          <p className="truncate text-xl font-extrabold">{prev?.employee?.full_name ?? "Өткен айда сату жоқ"}</p>
+          <p className="text-sm font-semibold text-primary">{prev ? money(prev.revenue) : "—"}</p>
+        </Link>
+        <Link to="/reports/previous-month" className="rounded-3xl border border-border bg-banner p-5 shadow-soft transition-transform hover:-translate-y-0.5">
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"><span className="grid h-9 w-9 place-items-center rounded-xl bg-card"><TrendingUp className="h-4 w-4 text-foreground" /></span>Есеп<ArrowRight className="ml-auto h-4 w-4" /></div>
+          <p className="text-xl font-extrabold">Өткен ай жайлы мәліметтер</p>
+          <p className="text-sm text-muted-foreground">Айналым, таза пайда, шығындар</p>
+        </Link>
         <div className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
           {topProd?.image_url ? <img src={topProd.image_url} alt={topProd.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" /> : <span className="pastel-4 grid h-20 w-20 shrink-0 place-items-center rounded-2xl"><Package className="h-6 w-6" /></span>}
           <div className="min-w-0">

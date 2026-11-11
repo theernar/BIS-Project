@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/crm/AppShell";
 import { Pill, selectCls } from "@/components/crm/EntityPage";
 import { getDB, setDB, useDB } from "@/lib/crm-store";
 import { defectLoss, money, registerDefect, removeDefect, type Defect } from "@/lib/crm-logic";
-import { useSession } from "@/lib/session";
+import { useIsAdmin, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/defects")({
   head: () => ({
@@ -32,6 +32,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 function DefectsPage() {
   const db = useDB();
   const session = useSession();
+  const admin = useIsAdmin();
   const [viewing, setViewing] = useState<Defect | null>(null);
   const [form, setForm] = useState<{ product_id: string; quantity: string; reason: string; employee_id: string; reported_date: string } | null>(null);
   const prod = (id: number) => db.products.find((p) => p.product_id === id);
@@ -101,7 +102,7 @@ function DefectsPage() {
                 </div>
                 <div className="space-y-1.5 p-4">
                   <p className="truncate text-sm font-semibold">{p?.name ?? `Тауар #${d.product_id}`}</p>
-                  <p className="text-xs text-muted-foreground">{p?.category ?? "—"} · өзіндік құны {money(d.cost_price)}</p>
+                  <p className="text-xs text-muted-foreground">{p?.category ?? "—"}{admin && ` · өзіндік құны ${money(d.cost_price)}`}</p>
                   <p className="pt-1 text-lg font-bold tracking-tight text-destructive">−{money(defectLoss(d))}</p>
                 </div>
               </article>
@@ -119,7 +120,7 @@ function DefectsPage() {
                 <DialogHeader><DialogTitle className="text-xl">{v?.name ?? `Тауар #${viewing.product_id}`}</DialogTitle></DialogHeader>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
                   <dt className="text-muted-foreground">Саны</dt><dd className="font-semibold">{viewing.quantity} дана</dd>
-                  <dt className="text-muted-foreground">Сатып алу бағасы</dt><dd className="font-semibold">{money(viewing.cost_price)}</dd>
+                  {admin && <><dt className="text-muted-foreground">Сатып алу бағасы</dt><dd className="font-semibold">{money(viewing.cost_price)}</dd></>}
                   <dt className="text-muted-foreground">Жалпы шығын</dt><dd className="font-bold text-destructive">{money(defectLoss(viewing))}</dd>
                   <dt className="text-muted-foreground">Тіркелген күні</dt><dd className="font-semibold">{viewing.reported_date}</dd>
                   <dt className="text-muted-foreground">Тіркеген</dt><dd className="font-semibold">{emp(viewing.employee_id)}</dd>
@@ -170,7 +171,7 @@ function DefectsPage() {
                 <Label htmlFor="d-r">Ақау себебі</Label>
                 <Textarea id="d-r" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="мысалы, жеткізу кезінде экран сынды" />
               </div>
-              {form.product_id && Number(form.quantity) > 0 && (
+              {admin && form.product_id && Number(form.quantity) > 0 && (
                 <p className="text-sm text-muted-foreground">Болжамды шығын: <b className="text-destructive">{money((prod(Number(form.product_id))?.cost_price ?? 0) * Number(form.quantity))}</b></p>
               )}
             </div>

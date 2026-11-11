@@ -12,3 +12,7 @@
 - [x] Admin-only monthly expenses page, previous-month best seller + report pages; removed dashboard budget block.
 - [ ] Publish and test published installation/offline opening — publishing was declined; requires user approval.
 - [x] Provide installation steps and note existing browser-only data limitations.
+- [x] Share dashboard and monthly reports with both roles; rename expenses page to "Ай шығындары".
+- [x] Add month selector, best-selling product, and defective-products sections to the monthly report.
+- [x] Remove the install-app button; keep the offline banner.
+- [x] Restrict employees/expenses pages and product purchase price to administrators.
