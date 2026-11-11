@@ -131,13 +131,14 @@ function Dashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-3 py-2 font-semibold">Күні</th><th className="px-3 py-2 font-semibold">Ашылу уақыты</th><th className="px-3 py-2 font-semibold">Қызметкер</th>
+                    <th className="px-3 py-2 font-semibold">Күні</th><th className="px-3 py-2 font-semibold">Ашылу уақыты</th><th className="px-3 py-2 font-semibold">Жабылу уақыты</th><th className="px-3 py-2 font-semibold">Кассирдің аты-жөні</th>
                   </tr></thead>
                   <tbody>
                     {openings.map((o) => (
                       <tr key={o.opening_id} className="border-b border-border/60 last:border-0">
                         <td className="whitespace-nowrap px-3 py-2.5">{o.date}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.time.slice(0, 5)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.close_time ? o.close_time.slice(0, 5) : "—"}</td>
                         <td className="px-3 py-2.5">{o.full_name}</td>
                       </tr>
                     ))}

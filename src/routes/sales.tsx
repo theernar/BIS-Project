@@ -17,7 +17,7 @@ import { useDB } from "@/lib/crm-store";
 import { useSession } from "@/lib/session";
 import { isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, sellerName, type PaymentMethod } from "@/lib/crm-logic";
 import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
-import { recordStoreOpening } from "@/lib/expense-actions";
+import { recordStoreClosing, recordStoreOpening } from "@/lib/expense-actions";
 import { almatyParts } from "@/lib/opening-logic";
 
 export const Route = createFileRoute("/sales")({
@@ -72,6 +72,7 @@ function SalesPage() {
     setCash(s);
   };
   const closeRegister = () => {
+    if (cash?.openingId) recordStoreClosing(cash.openingId);
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch {

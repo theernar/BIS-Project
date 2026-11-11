@@ -80,11 +80,12 @@ function ReportBody() {
       </div>
       <section className={`${card} mb-6`} data-testid="opening-stats">
         <h2 className="mb-4 text-lg font-bold">Дүкеннің ашылу уақыты</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {([["Дүкеннің орташа ашылу уақыты", op?.average], ["Ең ерте ашылған уақыт", op?.earliest], ["Ең кеш ашылған уақыт", op?.latest]] as const).map(([k, v]) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {([["Дүкеннің орташа ашылу уақыты", op?.average, undefined], ["Ең ерте ашылған уақыт", op?.earliest.time, op?.earliest.name], ["Ең кеш ашылу уақыты", op?.latest.time, op?.latest.name], ["Ең ерте жабылу уақыты", op?.earliestClose?.time, op?.earliestClose?.name]] as const).map(([k, v, n]) => (
             <div key={k} className="rounded-2xl bg-muted p-4">
               <p className="text-sm text-muted-foreground">{k}</p>
               <p className="mt-1 text-3xl font-extrabold tracking-tight">{v ?? "—"}</p>
+              {n && <p className="mt-1 truncate text-sm font-semibold">{n}</p>}
             </div>
           ))}
         </div>

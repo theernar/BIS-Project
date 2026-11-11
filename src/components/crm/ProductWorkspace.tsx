@@ -56,7 +56,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = db.products.filter((p) => {
-      if (needle && !`${p.name} ${p.category} ${p.supplier_name}`.toLowerCase().includes(needle)) return false;
+      if (needle && !`${p.name} ${p.category} ${admin ? p.supplier_name : ""}`.toLowerCase().includes(needle)) return false;
       if (cat !== "all" && p.category !== cat) return false;
       if (stock === "in" && p.stock_qty <= 0) return false;
       if (stock === "low" && !isLowStock(p)) return false;
@@ -272,7 +272,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 {viewing.image_url ? <img src={viewing.image_url} alt={viewing.name} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center"><ImagePlus className="h-12 w-12 text-muted-foreground" /></div>}
               </div>
               <div className="min-w-0 space-y-8">
-                <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">Тауар мәліметтері</h2><Detail label="Түпнұсқа атауы" value={viewing.name} /><Detail label="Санат" value={viewing.category || "Көрсетілмеген"} /><Detail label="Сатып алу көзі" value={viewing.supplier_name || "Көрсетілмеген"} /></section>
+                <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">Тауар мәліметтері</h2><Detail label="Түпнұсқа атауы" value={viewing.name} /><Detail label="Санат" value={viewing.category || "Көрсетілмеген"} />{admin && <Detail label="Сатып алу көзі" value={viewing.supplier_name || "Көрсетілмеген"} />}</section>
                 <section className="grid grid-cols-1 gap-5 border-b border-border pb-6 sm:grid-cols-2">{admin && <Detail label="Сатып алу бағасы" value={Number.isFinite(viewing.cost_price) ? money(viewing.cost_price) : "Көрсетілмеген"} />}<Detail label="Сату бағасы" value={money(viewing.price)} strong /><Detail label="Қордағы жалпы саны" value={`${viewing.stock_qty} дана`} /></section>
                 <section><h2 className="mb-3 text-lg font-bold">Тауар сипаттамасы</h2><p className="whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{viewing.description || "Көрсетілмеген"}</p></section>
               </div>
@@ -341,10 +341,10 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 </datalist>
               </div>
 
-              <div className="grid gap-1.5">
+              {admin && <div className="grid gap-1.5">
                 <Label htmlFor="p-supplier">Жеткізуші / сатып алу көзі</Label>
                 <Input id="p-supplier" maxLength={120} className="rounded-full" value={editing.form.supplier_name} onChange={(e) => set("supplier_name", e.target.value)} />
-              </div>
+              </div>}
 
               <div className={`grid gap-3 ${admin ? "grid-cols-2" : ""}`}>
                 {admin && (

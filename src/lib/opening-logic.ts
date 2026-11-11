@@ -8,6 +8,8 @@ export type StoreOpening = {
   date: string; // yyyy-MM-dd, Asia/Almaty
   time: string; // HH:mm:ss, Asia/Almaty
   opened_at: string; // ISO timestamp (UTC)
+  close_time?: string | undefined; // HH:mm:ss, Asia/Almaty, set on "кассаны жабу"
+  closed_at?: string | undefined;
 };
 
 export const STORE_TZ = "Asia/Almaty";
@@ -38,20 +40,41 @@ export function monthOpenings(db: DB, month: string): StoreOpening[] {
 const toSec = (t: string) => { const [h = 0, m = 0, s = 0] = t.split(":").map(Number); return h * 3600 + m * 60 + s; };
 const fmt = (sec: number) => `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}`;
 
-/** Average / earliest / latest opening time (HH:mm), using the first opening of each opened day only. */
-export function openingStats(db: DB, month: string): { average: string; earliest: string; latest: string; days: number } | null {
-  const firstPerDay = new Map<string, number>();
+/** Records closing time on the same session's opening record; ignored if already closed or unknown. */
+export function closeOpening(db: DB, openingId: string, at: Date): DB {
+  const list = db.store_openings ?? [];
+  const o = list.find((x) => x.opening_id === openingId);
+  if (!o || o.close_time) return db;
+  const { time } = almatyParts(at);
+  return { ...db, store_openings: list.map((x) => (x === o ? { ...x, close_time: time, closed_at: at.toISOString() } : x)) };
+}
+
+type Stat = { time: string; name: string };
+export type OpeningStats = { average: string; earliest: Stat; latest: Stat; earliestClose: Stat | null; days: number };
+
+/** Monthly stats using the first opening of each opened day; earliest close over days with a recorded close. */
+export function openingStats(db: DB, month: string): OpeningStats | null {
+  const firstPerDay = new Map<string, StoreOpening>();
+  const closePerDay = new Map<string, StoreOpening>();
   for (const o of monthOpenings(db, month)) {
-    const s = toSec(o.time);
     const cur = firstPerDay.get(o.date);
-    if (cur === undefined || s < cur) firstPerDay.set(o.date, s);
+    if (!cur || toSec(o.time) < toSec(cur.time)) firstPerDay.set(o.date, o);
+    if (o.close_time) {
+      const c = closePerDay.get(o.date);
+      if (!c || toSec(o.close_time) < toSec(c.close_time!)) closePerDay.set(o.date, o);
+    }
   }
   const v = [...firstPerDay.values()];
   if (v.length === 0) return null;
+  const by = (a: StoreOpening[], t: (o: StoreOpening) => number, dir: 1 | -1) => a.reduce((b, o) => (dir * (t(o) - t(b)) < 0 ? o : b));
+  const e = by(v, (o) => toSec(o.time), 1), l = by(v, (o) => toSec(o.time), -1);
+  const cl = [...closePerDay.values()];
+  const ec = cl.length ? by(cl, (o) => toSec(o.close_time!), 1) : null;
   return {
-    average: fmt(Math.round(v.reduce((a, b) => a + b, 0) / v.length)),
-    earliest: fmt(Math.min(...v)),
-    latest: fmt(Math.max(...v)),
+    average: fmt(Math.round(v.reduce((a, o) => a + toSec(o.time), 0) / v.length)),
+    earliest: { time: fmt(toSec(e.time)), name: e.full_name },
+    latest: { time: fmt(toSec(l.time)), name: l.full_name },
+    earliestClose: ec ? { time: fmt(toSec(ec.close_time!)), name: ec.full_name } : null,
     days: v.length,
   };
 }

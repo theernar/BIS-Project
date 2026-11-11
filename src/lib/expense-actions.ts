@@ -1,4 +1,4 @@
-import { addOpening, type StoreOpening } from "./opening-logic";
+import { addOpening, type StoreOpening, closeOpening } from "./opening-logic";
 import { getDB, setDB } from "./crm-store";
 import { offlineSaleError } from "./pwa-policy";
 import { removeExpense, upsertExpense, type Expense } from "./expense-logic";
@@ -21,4 +21,8 @@ export function deleteExpense(id: number): string | null {
 
 export function recordStoreOpening(rec: StoreOpening) {
   setDB(addOpening(getDB(), rec));
+}
+
+export function recordStoreClosing(openingId: string) {
+  setDB(closeOpening(getDB(), openingId, new Date()));
 }
