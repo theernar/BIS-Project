@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "./AppShell";
-import { Pill, selectCls } from "./EntityPage";
+import { Pill } from "./EntityPage";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDB } from "@/lib/crm-store";
 import { useSession } from "@/lib/session";
 import { saveProcurement, saveReceipt } from "@/lib/procurement-actions";
@@ -40,7 +41,7 @@ export function ProcurementWorkspace() {
     <div className="mb-8 grid grid-cols-1 gap-4 border-b border-border py-5 sm:grid-cols-3">
       {[{ label: "Күтілетін тапсырыстар", value: summary.pending, Icon: ClipboardList }, { label: "Қоймаға қабылданды", value: `${summary.received} дана`, Icon: Package }, { label: "Жеткізілуі күтілуде", value: `${summary.remaining} дана`, Icon: Truck }].map(({ label, value, Icon }) => <div key={label} className="flex items-center gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-secondary"><Icon className="h-5 w-5" /></span><div><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-bold">{value}</p></div></div>)}
     </div>
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Тапсырыстарды іздеу" placeholder="Нөмірі немесе тауар моделі…" value={query} onChange={(e) => setQuery(e.target.value)} className="h-10 bg-card pl-10" /></div><select aria-label="Жеткізілім мәртебесі" className={`${selectCls} sm:w-60 sm:shrink-0`} value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">Барлық мәртебелер</option>{Object.entries(DELIVERY_LABEL).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Тапсырыстарды іздеу" placeholder="Нөмірі немесе тауар моделі…" value={query} onChange={(e) => setQuery(e.target.value)} className="h-10 bg-card pl-10" /></div><Select value={filter} onValueChange={setFilter}><SelectTrigger aria-label="Жеткізілім мәртебесі" className="sm:w-60 sm:shrink-0"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Барлық мәртебелер</SelectItem>{Object.entries(DELIVERY_LABEL).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></div>
     <div className="space-y-4">{visible.map((group) => <ProcurementCard key={group.procurement_id} group={group} expanded={expanded.has(group.procurement_id)} onToggle={() => toggle(group.procurement_id)} employeeId={session?.employee_id} />)}</div>
     {!visible.length && <div className="flex flex-col items-center gap-3 py-20 text-center"><ClipboardList className="h-10 w-10 text-muted-foreground" /><h2 className="text-lg font-semibold">{groups.length ? "Тапсырыс табылмады" : "Толықтыру тапсырыстары жоқ"}</h2>{!groups.length && <Button variant="outline" onClick={() => setCreating(true)}><Plus /> Жаңа тапсырыс</Button>}</div>}
     <CreateProcurement open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setExpanded((s) => new Set([...s, id])); setFilter("all"); setQuery(""); }} />

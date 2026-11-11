@@ -16,3 +16,5 @@
 - [x] Add month selector, best-selling product, and defective-products sections to the monthly report.
 - [x] Remove the install-app button; keep the offline banner.
 - [x] Restrict employees/expenses pages and product purchase price to administrators.
+- [x] Rebuild Sales as a daily cash register: welcome screen, open/close register, Kaspi/Halyk/Қолма-қол breakdown.
+- [x] Replace native dropdowns and date inputs with styled Select and DatePicker components app-wide.

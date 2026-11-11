@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/crm/AppShell";
-import { Pill, selectCls } from "@/components/crm/EntityPage";
+import { Pill } from "@/components/crm/EntityPage";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDB, getDB, setDB } from "@/lib/crm-store";
 import { useIsAdmin } from "@/lib/session";
 import { isLowStock, LOW_STOCK_THRESHOLD, money, nextId, type Product } from "@/lib/crm-logic";
@@ -162,24 +163,33 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауарларды іздеу…" className="h-10 rounded-full bg-card pl-10" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:flex">
-          <select className={selectCls} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Санат">
-            <option value="all">Барлық санаттар</option>
-            {cats.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <select className={selectCls} value={stock} onChange={(e) => setStock(e.target.value)} aria-label="Қор">
-            <option value="all">Кез келген қор</option>
-            <option value="in">Қоймада бар</option>
-            <option value="low">Қоры аз</option>
-            <option value="out">Қоймада жоқ</option>
-          </select>
-          <select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Сұрыптау">
-            <option value="default">Әдепкі рет</option>
-            <option value="asc">Баға: арзаннан қымбатқа</option>
-            <option value="desc">Баға: қымбаттан арзанға</option>
-            <option value="name">Атауы А–Я</option>
-          </select>
+          <Select value={cat} onValueChange={setCat}>
+            <SelectTrigger aria-label="Санат"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Барлық санаттар</SelectItem>
+              {cats.map((c) => (
+                <SelectItem key={c} value={c}>{c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={stock} onValueChange={setStock}>
+            <SelectTrigger aria-label="Қор"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Кез келген қор</SelectItem>
+              <SelectItem value="in">Қоймада бар</SelectItem>
+              <SelectItem value="low">Қоры аз</SelectItem>
+              <SelectItem value="out">Қоймада жоқ</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger aria-label="Сұрыптау"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">Әдепкі рет</SelectItem>
+              <SelectItem value="asc">Баға: арзаннан қымбатқа</SelectItem>
+              <SelectItem value="desc">Баға: қымбаттан арзанға</SelectItem>
+              <SelectItem value="name">Атауы А–Я</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

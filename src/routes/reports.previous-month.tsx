@@ -4,7 +4,7 @@ import { ArrowLeft, ImagePlus, PackageX } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/crm/AppShell";
 import { Avatar, monthLabel } from "@/components/crm/AdminOnly";
-import { selectCls } from "@/components/crm/EntityPage";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDB } from "@/lib/crm-store";
 import { dailySeries, defectLoss, money, monthStats } from "@/lib/crm-logic";
 import { availableMonths, bestSellerReport, monthDefects, monthReport, previousMonth } from "@/lib/expense-logic";
@@ -43,11 +43,14 @@ function Report() {
       <PageHeader
         title="Ай жайлы мәліметтер"
         action={
-          <select className={selectCls} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Айды таңдау">
-            {months.map((m) => (
-              <option key={m} value={m}>{monthLabel(m)}</option>
-            ))}
-          </select>
+          <Select value={month} onValueChange={setMonth}>
+            <SelectTrigger aria-label="Айды таңдау" className="w-full sm:w-56"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {months.map((m) => (
+                <SelectItem key={m} value={m} className="capitalize">{monthLabel(m)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         }
       />
       <p className="-mt-4 mb-6 text-sm capitalize text-muted-foreground">Есепті кезең: <b className="text-foreground">{monthLabel(month)}</b></p>

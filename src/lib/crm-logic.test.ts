@@ -106,3 +106,22 @@ describe("defects", () => {
     expect(monthStats(r.db, m).revenue).toBe(monthStats(seed, m).revenue);
   });
 });
+
+describe("cash register sales", () => {
+  it("accepts all three cash-register payment methods", () => {
+    for (const m of ["Kaspi", "Halyk", "Cash"] as const) {
+      const r = completeSale(seed, { ...sale, payment_method: m });
+      if ("error" in r) throw new Error(`${m}: ${r.error}`);
+      expect(r.db.orders.find((o) => o.order_id === r.order_id)?.payment_method).toBe(m);
+    }
+  });
+  it("stores the cash-register seller name on the order", () => {
+    const r = completeSale(seed, { ...sale, seller_name: "Айгерім Серікқызы" });
+    if ("error" in r) throw new Error(r.error);
+    expect(r.db.orders.find((o) => o.order_id === r.order_id)?.seller_name).toBe("Айгерім Серікқызы");
+  });
+  it("rejects a payment method outside the cash register list", () => {
+    const r = completeSale(seed, { ...sale, payment_method: "Card" as never });
+    expect("error" in r).toBe(true);
+  });
+});

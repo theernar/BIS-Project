@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useDB } from "@/lib/crm-store";
 import { localDate, money } from "@/lib/crm-logic";
 import { EXPENSE_CATEGORIES, expensesTotal, monthExpenses, type Expense } from "@/lib/expense-logic";
@@ -94,15 +96,17 @@ function ExpensesPage() {
             <form onSubmit={submit} className="space-y-3">
               <div><Label htmlFor="ex-title">Атауы</Label><Input id="ex-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
               <div><Label htmlFor="ex-desc">Сипаттамасы</Label><Textarea id="ex-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-              <div><Label htmlFor="ex-cat">Санаты</Label>
-                <select id="ex-cat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  <option value="">Санатты таңдаңыз</option>
-                  {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                </select>
+              <div><Label>Санаты</Label>
+                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+                  <SelectTrigger aria-label="Санаты"><SelectValue placeholder="Санатты таңдаңыз" /></SelectTrigger>
+                  <SelectContent>
+                    {EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div><Label htmlFor="ex-amount">Сомасы (₸)</Label><Input id="ex-amount" type="number" min="0" step="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
-                <div><Label htmlFor="ex-date">Күні</Label><Input id="ex-date" type="date" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} /></div>
+                <div><Label>Күні</Label><DatePicker value={form.expense_date} onChange={(v) => setForm({ ...form, expense_date: v })} aria-label="Шығын күні" /></div>
               </div>
               {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
               <Button type="submit" className="w-full rounded-full">Сақтау</Button>

@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/crm/AppShell";
-import { Pill, selectCls } from "@/components/crm/EntityPage";
+import { Pill } from "@/components/crm/EntityPage";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 import { getDB, setDB, useDB } from "@/lib/crm-store";
 import { defectLoss, money, registerDefect, removeDefect, type Defect } from "@/lib/crm-logic";
 import { useIsAdmin, useSession } from "@/lib/session";
@@ -144,11 +146,13 @@ function DefectsPage() {
           {form && (
             <div className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="d-p">Тауар</Label>
-                <select id="d-p" className={selectCls} value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}>
-                  <option value="">Тауарды таңдаңыз…</option>
-                  {db.products.map((p) => <option key={p.product_id} value={p.product_id} disabled={p.stock_qty === 0}>{p.name} — қоймада {p.stock_qty}</option>)}
-                </select>
+                <Label>Тауар</Label>
+                <Select value={form.product_id} onValueChange={(v) => setForm({ ...form, product_id: v })}>
+                  <SelectTrigger aria-label="Тауар"><SelectValue placeholder="Тауарды таңдаңыз…" /></SelectTrigger>
+                  <SelectContent>
+                    {db.products.map((p) => <SelectItem key={p.product_id} value={String(p.product_id)} disabled={p.stock_qty === 0}>{p.name} — қоймада {p.stock_qty}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-2">
@@ -156,16 +160,18 @@ function DefectsPage() {
                   <Input id="d-q" type="number" min={1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="d-date">Тіркелген күні</Label>
-                  <Input id="d-date" type="date" value={form.reported_date} onChange={(e) => setForm({ ...form, reported_date: e.target.value })} />
+                  <Label>Тіркелген күні</Label>
+                  <DatePicker value={form.reported_date} onChange={(v) => setForm({ ...form, reported_date: v })} aria-label="Тіркелген күні" />
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="d-e">Тіркеген</Label>
-                <select id="d-e" className={selectCls} value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })}>
-                  <option value="">Қызметкерді таңдаңыз…</option>
-                  {db.employees.map((e) => <option key={e.employee_id} value={e.employee_id}>{e.full_name}</option>)}
-                </select>
+                <Label>Тіркеген</Label>
+                <Select value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })}>
+                  <SelectTrigger aria-label="Тіркеген"><SelectValue placeholder="Қызметкерді таңдаңыз…" /></SelectTrigger>
+                  <SelectContent>
+                    {db.employees.map((e) => <SelectItem key={e.employee_id} value={String(e.employee_id)}>{e.full_name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="d-r">Ақау себебі</Label>

@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 import { PageHeader } from "./AppShell";
 
 export type Field = {
@@ -169,12 +171,16 @@ export function EntityPage<T>(p: Props<T>) {
               <div key={f.key} className="grid gap-1.5">
                 <Label htmlFor={f.key}>{f.label}</Label>
                 {f.type === "select" ? (
-                  <select id={f.key} className={selectCls} value={editing?.form[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)}>
-                    <option value="">Таңдаңыз…</option>
-                    {f.options?.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
+                  <Select value={editing?.form[f.key] ?? ""} onValueChange={(v) => set(f.key, v)}>
+                    <SelectTrigger aria-label={f.label}><SelectValue placeholder="Таңдаңыз…" /></SelectTrigger>
+                    <SelectContent>
+                      {f.options?.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : f.type === "date" ? (
+                  <DatePicker value={editing?.form[f.key] ?? ""} onChange={(v) => set(f.key, v)} aria-label={f.label} />
                 ) : (
                   <Input id={f.key} type={f.type ?? "text"} step={f.step} min={f.type === "number" ? 0 : undefined} maxLength={120} className="rounded-full" value={editing?.form[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} />
                 )}

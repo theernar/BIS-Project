@@ -16,10 +16,10 @@ export type Product = {
 export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunded";
 export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];
 export const STATUS_LABEL: Record<OrderStatus, string> = { New: "Жаңа", Processing: "Өңделуде", Paid: "Төленді", Cancelled: "Бас тартылды", Refunded: "Қайтарылды" };
-export const PAYMENT_LABEL: Record<string, string> = { Cash: "Қолма-қол", Card: "Карта", "Bank Transfer": "Банк аударымы", Kaspi: "Kaspi" };
+export const PAYMENT_LABEL: Record<string, string> = { Cash: "Қолма-қол", Kaspi: "Kaspi", Halyk: "Halyk", Card: "Карта", "Bank Transfer": "Банк аударымы" };
 export const payLabel = (m: string | null | undefined) => (m ? PAYMENT_LABEL[m] ?? m : "—");
-export type PaymentMethod = "Cash" | "Card" | "Bank Transfer" | "Kaspi";
-export const PAYMENT_METHODS: PaymentMethod[] = ["Cash", "Card", "Bank Transfer", "Kaspi"];
+export type PaymentMethod = "Kaspi" | "Halyk" | "Cash";
+export const PAYMENT_METHODS: PaymentMethod[] = ["Kaspi", "Halyk", "Cash"];
 export type Order = {
   order_id: number;
   order_date: string;
@@ -28,7 +28,13 @@ export type Order = {
   employee_id: number;
   payment_method: PaymentMethod | null;
   total_amount: number;
+  /** Free-text seller name entered when the cash register was opened. */
+  seller_name?: string;
 };
+
+/** Displayed seller name: the cash-register name if recorded, else the employee's name. */
+export const sellerName = (db: DB, o: Order) =>
+  o.seller_name ?? db.employees.find((e) => e.employee_id === o.employee_id)?.full_name ?? `#${o.employee_id}`;
 export type OrderItem = { order_item_id: number; order_id: number; product_id: number; quantity: number; unit_price: number };
 
 export type DB = {
@@ -199,6 +205,7 @@ export type SaleInput = {
   unit_price: number;
   payment_method: PaymentMethod;
   sale_date: string;
+  seller_name?: string;
 };
 
 /** Registers a completed sale as a Paid order with one item; deducts stock. */
@@ -227,6 +234,7 @@ export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: 
   const order: Order = {
     order_id, order_date: s.sale_date, status: "New", customer_id: s.customer_id ?? db.orders.find((o) => o.order_id === editOrderId)?.customer_id ?? 0, employee_id: s.employee_id,
     payment_method: s.payment_method, total_amount: s.quantity * s.unit_price,
+    seller_name: s.seller_name?.trim() || undefined,
   };
   const withOrder: DB = {
     ...base,

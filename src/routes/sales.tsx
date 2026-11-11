@@ -1,15 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Ban, CheckCircle2, Eye, Pencil, Search, Undo2, X } from "lucide-react";
+import { Ban, CheckCircle2, Eye, LockKeyhole, Pencil, Search, Store, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/crm/AppShell";
-import { Pill, selectCls, statusTone } from "@/components/crm/EntityPage";
+import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useDB } from "@/lib/crm-store";
-import { localDate, finance, isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, type PaymentMethod } from "@/lib/crm-logic";
+import { useSession } from "@/lib/session";
+import { localDate, isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, sellerName, type PaymentMethod } from "@/lib/crm-logic";
 import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
 
 export const Route = createFileRoute("/sales")({
@@ -18,36 +25,138 @@ export const Route = createFileRoute("/sales")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { title: "Сатулар — Aza Market" },
-      { name: "description", content: "Аяқталған сатуларды теңгемен тіркеп, сату тарихын қарау." },
+      { name: "description", content: "Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу." },
       { property: "og:title", content: "Сатулар — Aza Market" },
-      { property: "og:description", content: "Аяқталған сатуларды теңгемен тіркеп, сату тарихын қарау." },
+      { property: "og:description", content: "Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу." },
     ],
   }),
   component: SalesPage,
 });
 
 const today = () => localDate();
-const empty = () => ({ product_id: "", quantity: "1", employee_id: "", unit_price: "", payment_method: "Cash", sale_date: today() });
+
+type CashSession = { sellerName: string; date: string };
+const SESSION_KEY = "crm-cash-session";
+
+function loadSession(): CashSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return s?.sellerName && s?.date ? { sellerName: String(s.sellerName), date: String(s.date) } : null;
+  } catch {
+    return null;
+  }
+}
+
+const empty = () => ({ product_id: "", quantity: "1", unit_price: "", payment_method: "Kaspi" as PaymentMethod });
 
 function SalesPage() {
   const db = useDB();
+  const session = useSession();
+  const [cash, setCash] = useState<CashSession | null>(() => (typeof window === "undefined" ? null : loadSession()));
+
+  const openRegister = (sellerName: string, date: string) => {
+    const s = { sellerName: sellerName.trim(), date };
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    } catch {
+      /* ignore */
+    }
+    setCash(s);
+  };
+  const closeRegister = () => {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* ignore */
+    }
+    setCash(null);
+  };
+
+  return (
+    <div>
+      <PageHeader title="Сатулар" />
+      {cash ? (
+        <Register db={db} cash={cash} sessionEmployeeId={session?.employee_id} onClose={closeRegister} />
+      ) : (
+        <Welcome onOpen={openRegister} />
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Welcome screen: open the daily cash register ---------------- */
+
+function Welcome({ onOpen }: { onOpen: (sellerName: string, date: string) => void }) {
+  const [name, setName] = useState("");
+  const [date, setDate] = useState(today());
+
+  const submit = () => {
+    if (!name.trim()) {
+      toast.error("Сатушының аты-жөнін енгізіңіз");
+      return;
+    }
+    if (!date) {
+      toast.error("Жұмыс күнін таңдаңыз");
+      return;
+    }
+    onOpen(name, date);
+    toast.success("Касса ашылды", { description: `${name.trim()} · ${date}` });
+  };
+
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center pt-6 text-center sm:pt-14">
+      <span className="grid h-20 w-20 place-items-center rounded-3xl bg-accent shadow-soft">
+        <Store className="h-9 w-9 text-accent-foreground" />
+      </span>
+      <h1 className="mt-6 text-2xl font-extrabold tracking-tight sm:text-3xl">Қош келдіңіз!</h1>
+      <p className="mt-2 text-muted-foreground">Бүгінгі жұмысыңызға сәттілік тілейміз!</p>
+      <div className="mt-8 w-full rounded-3xl border border-border bg-card p-6 text-left shadow-soft sm:p-8">
+        <div className="grid gap-4">
+          <div className="grid gap-1.5">
+            <Label htmlFor="cash-name">Сатушының аты-жөні</Label>
+            <Input
+              id="cash-name"
+              className="h-10 rounded-full bg-card px-4"
+              placeholder="мысалы, Айгерім Серікқызы"
+              value={name}
+              maxLength={80}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Күні</Label>
+            <DatePicker value={date} onChange={setDate} aria-label="Жұмыс күні" />
+          </div>
+          <Button variant="lime" size="lg" className="mt-2 w-full rounded-full" onClick={submit}>
+            <CheckCircle2 className="h-4 w-4" /> Кассаны ашу
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Open cash register: sale form + history + daily summary ---------------- */
+
+function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typeof import("@/lib/crm-store").getDB>; cash: CashSession; sessionEmployeeId?: number; onClose: () => void }) {
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState<number | null>(null);
   const [view, setView] = useState<number | null>(null);
   const [q, setQ] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [pm, setPm] = useState("all");
+  const [saving, setSaving] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
 
   const product = db.products.find((p) => String(p.product_id) === form.product_id);
   const total = (Number(form.quantity) || 0) * (Number(form.unit_price) || 0);
-  const fin = finance(db);
 
-  // A sale = an order that has a payment method. One row per order item.
+  // Sales of the working date, one row per order item, latest first.
   const rows = useMemo(
     () =>
       db.orders
-        .filter((o) => o.payment_method)
+        .filter((o) => o.payment_method && o.order_date === cash.date)
         .flatMap((o) =>
           db.order_items
             .filter((i) => i.order_id === o.order_id)
@@ -55,19 +164,26 @@ function SalesPage() {
               o,
               i,
               product: db.products.find((p) => p.product_id === i.product_id)?.name ?? `#${i.product_id}`,
-              seller: db.employees.find((e) => e.employee_id === o.employee_id)?.full_name ?? `#${o.employee_id}`,
+              seller: sellerName(db, o),
             })),
         )
-        .sort((a, b) => b.o.order_date.localeCompare(a.o.order_date) || b.o.order_id - a.o.order_id),
-    [db],
+        .sort((a, b) => b.o.order_id - a.o.order_id),
+    [db, cash.date],
   );
-  const visible = rows.filter(
-    (r) =>
-      `${r.o.order_id} ${r.product} ${r.seller} ${r.o.status}`.toLowerCase().includes(q.trim().toLowerCase()) &&
-      (!from || r.o.order_date >= from) &&
-      (!to || r.o.order_date <= to) &&
-      (pm === "all" || r.o.payment_method === pm),
-  );
+  const visible = rows.filter((r) => `${r.o.order_id} ${r.product} ${r.seller} ${r.o.status}`.toLowerCase().includes(q.trim().toLowerCase()));
+
+  // Daily summary: paid sales only, split by payment method.
+  const summary = useMemo(() => {
+    const byMethod = new Map<string, number>(PAYMENT_METHODS.map((m) => [m, 0]));
+    let totalSum = 0;
+    for (const r of rows) {
+      if (r.o.status !== "Paid" || !r.o.payment_method) continue;
+      const amount = r.i.quantity * r.i.unit_price;
+      byMethod.set(r.o.payment_method, (byMethod.get(r.o.payment_method) ?? 0) + amount);
+      totalSum += amount;
+    }
+    return { byMethod, total: totalSum };
+  }, [rows]);
 
   const set = (k: keyof ReturnType<typeof empty>, v: string) =>
     setForm((f) => {
@@ -79,25 +195,43 @@ function SalesPage() {
       return n;
     });
 
+  const resolveEmployeeId = (): number | null => {
+    const norm = (s: string) => s.trim().toLowerCase();
+    const match = db.employees.find((e) => norm(e.full_name) === norm(cash.sellerName));
+    return match?.employee_id ?? sessionEmployeeId ?? null;
+  };
+
   const submit = () => {
+    if (saving) return; // prevent duplicate transactions on double click
+    const employee_id = editId
+      ? (db.orders.find((o) => o.order_id === editId)?.employee_id ?? resolveEmployeeId())
+      : resolveEmployeeId();
+    if (!employee_id) {
+      toast.error("Сатушыны жүйеден табу мүмкін болмады");
+      return;
+    }
+    const editing = editId ? db.orders.find((o) => o.order_id === editId) : undefined;
+    setSaving(true);
     const err = recordSale(
       {
         product_id: Number(form.product_id),
         quantity: Number(form.quantity),
-        employee_id: Number(form.employee_id),
+        employee_id,
         unit_price: Number(form.unit_price),
-        payment_method: form.payment_method as PaymentMethod,
-        sale_date: form.sale_date || today(),
+        payment_method: form.payment_method,
+        sale_date: editing?.order_date ?? cash.date,
+        seller_name: editing?.seller_name ?? cash.sellerName,
       },
       editId ?? undefined,
     );
+    setSaving(false);
     if (err) {
       toast.error(err);
       return;
     }
-    toast.success(editId ? `#${editId} сату жаңартылды` : "Сату аяқталды", { description: `${form.quantity} × ${product?.name} — ${money(total)}` });
+    toast.success(editId ? `#${editId} сату жаңартылды` : "Сату сақталды", { description: `${form.quantity} × ${product?.name} — ${money(total)}` });
     setEditId(null);
-    setForm((f) => ({ ...empty(), employee_id: f.employee_id }));
+    setForm(empty());
   };
 
   const startEdit = (id: number) => {
@@ -105,10 +239,7 @@ function SalesPage() {
     const i = db.order_items.find((i) => i.order_id === id);
     if (!o || !i) return;
     setEditId(id);
-    setForm({
-      product_id: String(i.product_id), quantity: String(i.quantity), employee_id: String(o.employee_id),
-      unit_price: String(i.unit_price), payment_method: o.payment_method ?? "Cash", sale_date: o.order_date,
-    });
+    setForm({ product_id: String(i.product_id), quantity: String(i.quantity), unit_price: String(i.unit_price), payment_method: o.payment_method ?? "Kaspi" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -119,26 +250,27 @@ function SalesPage() {
     else toast.success(`#${id} сату: ${STATUS_LABEL[s].toLowerCase()} — қор қалпына келтірілді`);
   };
 
+  const closeCash = () => {
+    setConfirmClose(false);
+    onClose();
+    toast.success("Касса жабылды", { description: `Бүгінгі жалпы сатылым: ${money(summary.total)} — барлық сатулар сақталды.` });
+  };
+
   const viewed = rows.find((r) => r.o.order_id === view);
 
   return (
     <div>
-      <PageHeader title="Сатулар" />
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Жалпы түсім", value: money(fin.totalRevenue), bg: "pastel-3" },
-          { label: "Бүгінгі сатулар", value: `${money(fin.todayRevenue)}`, sub: `${fin.todayCount} сату`, bg: "pastel-1" },
-          { label: "Осы ай", value: money(fin.monthRevenue), bg: "pastel-5" },
-          { label: "Төленген сатулар", value: fin.salesCount, bg: "pastel-2" },
-        ].map((s) => (
-          <div key={s.label} className={`${s.bg} rounded-3xl p-4 shadow-soft`}>
-            <p className="text-xs font-medium text-foreground/70">{s.label}</p>
-            <p className="mt-1 truncate text-xl font-extrabold tracking-tight sm:text-2xl">{s.value}</p>
-            {s.sub && <p className="text-xs text-foreground/70">{s.sub}</p>}
-          </div>
-        ))}
+      {/* Open register info */}
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-3xl border border-border bg-banner p-4 shadow-soft sm:px-5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card"><Store className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold">{cash.sellerName}</p>
+          <p className="text-xs text-muted-foreground">Касса ашық · {cash.date}</p>
+        </div>
+        <Pill tone="accent">Касса ашық</Pill>
       </div>
 
+      {/* Sale registration form */}
       <section className="mb-8 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">{editId ? `#${editId} сатуын өңдеу` : "Сатуды тіркеу"}</h2>
@@ -147,15 +279,19 @@ function SalesPage() {
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <F label="Тауар">
-            <select className={selectCls} value={form.product_id} onChange={(e) => set("product_id", e.target.value)}>
-              <option value="">Тауарды таңдаңыз…</option>
-              {db.products.map((p) => (
-                <option key={p.product_id} value={p.product_id} disabled={p.stock_qty === 0}>
-                  {p.name} — қоймада {p.stock_qty}
-                </option>
-              ))}
-            </select>
+          <F label="Сатылған тауар">
+            <Select value={form.product_id} onValueChange={(v) => set("product_id", v)}>
+              <SelectTrigger aria-label="Сатылған тауар">
+                <SelectValue placeholder="Тауарды таңдаңыз…" />
+              </SelectTrigger>
+              <SelectContent>
+                {db.products.map((p) => (
+                  <SelectItem key={p.product_id} value={String(p.product_id)} disabled={p.stock_qty === 0}>
+                    {p.name} — қоймада {p.stock_qty}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {product && (
               <span className={`text-xs ${isLowStock(product) ? "text-warning-foreground" : "text-muted-foreground"}`}>
                 {product.stock_qty} дана бар{isLowStock(product) ? " · қоры аз" : ""}
@@ -163,16 +299,10 @@ function SalesPage() {
             )}
           </F>
           <F label="Сатылған саны">
-            <Input type="number" min={1} step={1} className="rounded-full" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
-          </F>
-          <F label="Сатушы">
-            <select className={selectCls} value={form.employee_id} onChange={(e) => set("employee_id", e.target.value)}>
-              <option value="">Сатушыны таңдаңыз…</option>
-              {db.employees.map((e) => <option key={e.employee_id} value={e.employee_id}>{e.full_name}</option>)}
-            </select>
+            <Input type="number" min={1} step={1} className="h-10 rounded-full bg-card px-4" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
           </F>
           <F label="Сату бағасы (бір данасы, ₸)">
-            <Input type="number" min={0} step={1} className="rounded-full" value={form.unit_price} onChange={(e) => set("unit_price", e.target.value)} />
+            <Input type="number" min={0} step={1} className="h-10 rounded-full bg-card px-4" value={form.unit_price} onChange={(e) => set("unit_price", e.target.value)} />
           </F>
           <F label="Төлем әдісі">
             <div className="flex flex-wrap gap-1.5">
@@ -184,9 +314,6 @@ function SalesPage() {
               ))}
             </div>
           </F>
-          <F label="Сату күні">
-            <Input type="date" className="rounded-full" value={form.sale_date} onChange={(e) => set("sale_date", e.target.value)} />
-          </F>
           <div className="flex flex-col justify-end gap-2">
             <div className="flex items-baseline justify-between rounded-2xl bg-banner px-4 py-2">
               <span className="text-xs font-medium">Барлығы</span>
@@ -194,26 +321,18 @@ function SalesPage() {
             </div>
           </div>
         </div>
-        <Button variant="lime" size="lg" className="mt-5 w-full sm:w-auto" onClick={submit}>
-          <CheckCircle2 className="h-4 w-4" /> {editId ? "Өзгерістерді сақтау" : "Сатуды аяқтау"}
+        <Button variant="lime" size="lg" className="mt-5 w-full sm:w-auto" disabled={saving} onClick={submit}>
+          <CheckCircle2 className="h-4 w-4" /> {editId ? "Өзгерістерді сақтау" : "Сақтау"}
         </Button>
       </section>
 
+      {/* Sales history */}
       <h2 className="mb-3 text-lg font-bold">Сату тарихы</h2>
-      <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="mb-4">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауар, сатушы бойынша іздеу…" className="h-10 rounded-full bg-card pl-10" />
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 rounded-full bg-card" aria-label="Басталу күні" />
-          <span className="text-muted-foreground">–</span>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 rounded-full bg-card" aria-label="Аяқталу күні" />
-        </div>
-        <select className={selectCls + " h-10 md:w-44"} value={pm} onChange={(e) => setPm(e.target.value)} aria-label="Төлем әдісі сүзгісі">
-          <option value="all">Барлық төлем әдістері</option>
-          {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{payLabel(m)}</option>)}
-        </select>
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
@@ -259,9 +378,30 @@ function SalesPage() {
             </div>
           ))}
         </div>
-        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Сатулар табылмады.</p>}
+        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Бұл күнге сатулар табылмады.</p>}
       </div>
 
+      {/* Daily summary + close register */}
+      <section className="mt-8 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Бүгінгі жалпы сатылым</p>
+            <p className="mt-1 truncate text-3xl font-extrabold tracking-tight" data-testid="daily-total">{money(summary.total)}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {PAYMENT_METHODS.map((m) => (
+                <span key={m} className="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold" data-testid={`daily-${m}`}>
+                  {payLabel(m)}: {money(summary.byMethod.get(m) ?? 0)}
+                </span>
+              ))}
+            </div>
+          </div>
+          <Button variant="lime" size="lg" className="w-full shrink-0 rounded-full lg:w-auto" onClick={() => setConfirmClose(true)}>
+            <LockKeyhole className="h-4 w-4" /> Сатылымдарды сақтап, кассаны жабу
+          </Button>
+        </div>
+      </section>
+
+      {/* Sale details dialog */}
       <Dialog open={view !== null} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent className="rounded-3xl">
           <DialogHeader><DialogTitle>Сату #{view}</DialogTitle></DialogHeader>
@@ -278,6 +418,23 @@ function SalesPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Close register confirmation */}
+      <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Кассаны жабу керек пе?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Бүгінгі жалпы сатылым: <b>{money(summary.total)}</b> ({PAYMENT_METHODS.map((m) => `${payLabel(m)}: ${money(summary.byMethod.get(m) ?? 0)}`).join(" · ")}).
+              Барлық сатулар сақталып, сату тарихында қалады.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Бас тарту</AlertDialogCancel>
+            <AlertDialogAction className="rounded-full" onClick={closeCash}>Иә, кассаны жабу</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
