@@ -13,11 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DefectsRouteImport } from './routes/defects'
 import { Route as EmployeesRouteImport } from './routes/employees'
+import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as ProductsProductIdRouteImport } from './routes/products_.$productId'
+import { Route as ReportsBestSellerRouteImport } from './routes/reports.best-seller'
+import { Route as ReportsPreviousMonthRouteImport } from './routes/reports.previous-month'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,6 +40,11 @@ const DefectsRoute = DefectsRouteImport.update({
 const EmployeesRoute = EmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpensesRoute = ExpensesRouteImport.update({
+  id: '/expenses',
+  path: '/expenses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersRoute = OrdersRouteImport.update({
@@ -64,28 +72,44 @@ const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
   path: '/products/$productId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsBestSellerRoute = ReportsBestSellerRouteImport.update({
+  id: '/reports/best-seller',
+  path: '/reports/best-seller',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsPreviousMonthRoute = ReportsPreviousMonthRouteImport.update({
+  id: '/reports/previous-month',
+  path: '/reports/previous-month',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
+  '/expenses': typeof ExpensesRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/sales': typeof SalesRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/reports/best-seller': typeof ReportsBestSellerRoute
+  '/reports/previous-month': typeof ReportsPreviousMonthRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
+  '/expenses': typeof ExpensesRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/sales': typeof SalesRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/reports/best-seller': typeof ReportsBestSellerRoute
+  '/reports/previous-month': typeof ReportsPreviousMonthRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -93,11 +117,14 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/defects': typeof DefectsRoute
   '/employees': typeof EmployeesRoute
+  '/expenses': typeof ExpensesRoute
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/sales': typeof SalesRoute
   '/products_/$productId': typeof ProductsProductIdRoute
+  '/reports/best-seller': typeof ReportsBestSellerRoute
+  '/reports/previous-month': typeof ReportsPreviousMonthRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -106,33 +133,42 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/defects'
     | '/employees'
+    | '/expenses'
     | '/orders'
     | '/products'
     | '/profile'
     | '/sales'
     | '/products/$productId'
+    | '/reports/best-seller'
+    | '/reports/previous-month'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/dashboard'
     | '/defects'
     | '/employees'
+    | '/expenses'
     | '/orders'
     | '/products'
     | '/profile'
     | '/sales'
     | '/products/$productId'
+    | '/reports/best-seller'
+    | '/reports/previous-month'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/defects'
     | '/employees'
+    | '/expenses'
     | '/orders'
     | '/products'
     | '/profile'
     | '/sales'
     | '/products_/$productId'
+    | '/reports/best-seller'
+    | '/reports/previous-month'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -140,11 +176,14 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DefectsRoute: typeof DefectsRoute
   EmployeesRoute: typeof EmployeesRoute
+  ExpensesRoute: typeof ExpensesRoute
   OrdersRoute: typeof OrdersRoute
   ProductsRoute: typeof ProductsRoute
   ProfileRoute: typeof ProfileRoute
   SalesRoute: typeof SalesRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
+  ReportsBestSellerRoute: typeof ReportsBestSellerRoute
+  ReportsPreviousMonthRoute: typeof ReportsPreviousMonthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -175,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/employees'
       fullPath: '/employees'
       preLoaderRoute: typeof EmployeesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expenses': {
+      id: '/expenses'
+      path: '/expenses'
+      fullPath: '/expenses'
+      preLoaderRoute: typeof ExpensesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders': {
@@ -212,6 +258,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports/best-seller': {
+      id: '/reports/best-seller'
+      path: '/reports/best-seller'
+      fullPath: '/reports/best-seller'
+      preLoaderRoute: typeof ReportsBestSellerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports/previous-month': {
+      id: '/reports/previous-month'
+      path: '/reports/previous-month'
+      fullPath: '/reports/previous-month'
+      preLoaderRoute: typeof ReportsPreviousMonthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -220,11 +280,14 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DefectsRoute: DefectsRoute,
   EmployeesRoute: EmployeesRoute,
+  ExpensesRoute: ExpensesRoute,
   OrdersRoute: OrdersRoute,
   ProductsRoute: ProductsRoute,
   ProfileRoute: ProfileRoute,
   SalesRoute: SalesRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
+  ReportsBestSellerRoute: ReportsBestSellerRoute,
+  ReportsPreviousMonthRoute: ReportsPreviousMonthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

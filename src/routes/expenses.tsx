@@ -1,0 +1,115 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/crm/AppShell";
+import { AdminOnly, monthLabel } from "@/components/crm/AdminOnly";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useDB } from "@/lib/crm-store";
+import { localDate, money } from "@/lib/crm-logic";
+import { EXPENSE_CATEGORIES, expensesTotal, monthExpenses, type Expense } from "@/lib/expense-logic";
+import { deleteExpense, saveExpense } from "@/lib/expense-actions";
+
+export const Route = createFileRoute("/expenses")({
+  head: () => ({
+    meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { title: "Осы айдағы жалпы шығындар — Aza Market" },
+      { name: "description", content: "Кассадан төленген айлық шығындарды тіркеу және бақылау." },
+      { property: "og:title", content: "Осы айдағы жалпы шығындар — Aza Market" },
+      { property: "og:description", content: "Кассадан төленген айлық шығындарды тіркеу және бақылау." },
+    ],
+  }),
+  component: () => <AdminOnly><ExpensesPage /></AdminOnly>,
+});
+
+type Form = { id?: number; title: string; description: string; category: string; amount: string; expense_date: string };
+
+function ExpensesPage() {
+  const db = useDB();
+  const month = localDate().slice(0, 7);
+  const rows = monthExpenses(db, month);
+  const total = expensesTotal(rows);
+  const [form, setForm] = useState<Form | null>(null);
+  const [err, setErr] = useState("");
+
+  const open = (e?: Expense) => {
+    setErr("");
+    setForm(e ? { id: e.expense_id, title: e.title, description: e.description, category: e.category, amount: String(e.amount), expense_date: e.expense_date } : { title: "", description: "", category: "", amount: "", expense_date: localDate() });
+  };
+  const submit = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!form) return;
+    const r = saveExpense({ title: form.title, description: form.description, category: form.category, amount: Number(form.amount), expense_date: form.expense_date }, form.id);
+    if (r) return setErr(r);
+    toast.success(form.id ? "Шығын жаңартылды" : "Шығын қосылды");
+    setForm(null);
+  };
+  const remove = (e: Expense) => {
+    if (!confirm(`«${e.title}» шығынын өшіру керек пе?`)) return;
+    const r = deleteExpense(e.expense_id);
+    if (r) toast.error(r);
+    else toast.success("Шығын өшірілді");
+  };
+
+  return (
+    <div>
+      <PageHeader title="Осы айдағы жалпы шығындар" action={<Button variant="lime" size="lg" className="rounded-full" onClick={() => open()}><Plus className="h-4 w-4" /> Жаңа шығын</Button>} />
+      <div className="mb-6 flex items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-card"><Wallet className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground capitalize">{monthLabel(month)} · {rows.length} шығын</p>
+          <p className="truncate text-3xl font-extrabold tracking-tight" data-testid="expense-total">{money(total)}</p>
+        </div>
+      </div>
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-soft">
+        <div className="divide-y divide-border">
+          {rows.length === 0 && <p className="py-6 text-sm text-muted-foreground">Осы айда шығын тіркелмеген.</p>}
+          {rows.map((e) => (
+            <div key={e.expense_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{e.title} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{e.category}</span></p>
+                <p className="truncate text-muted-foreground">{e.expense_date}{e.description ? ` · ${e.description}` : ""}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <b className="shrink-0">{money(e.amount)}</b>
+                <Button variant="ghost" size="icon" aria-label="Өңдеу" onClick={() => open(e)}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Өшіру" onClick={() => remove(e)}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-between border-t border-border pt-4 font-bold"><span>Айлық шығындардың жалпы сомасы</span><span>{money(total)}</span></div>
+      </section>
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{form?.id ? "Шығынды өңдеу" : "Жаңа шығын"}</DialogTitle></DialogHeader>
+          {form && (
+            <form onSubmit={submit} className="space-y-3">
+              <div><Label htmlFor="ex-title">Атауы</Label><Input id="ex-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+              <div><Label htmlFor="ex-desc">Сипаттамасы</Label><Textarea id="ex-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+              <div><Label htmlFor="ex-cat">Санаты</Label>
+                <select id="ex-cat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="">Санатты таңдаңыз</option>
+                  {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label htmlFor="ex-amount">Сомасы (₸)</Label><Input id="ex-amount" type="number" min="0" step="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+                <div><Label htmlFor="ex-date">Күні</Label><Input id="ex-date" type="date" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} /></div>
+              </div>
+              {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
+              <Button type="submit" className="w-full rounded-full">Сақтау</Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

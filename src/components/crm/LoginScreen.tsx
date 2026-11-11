@@ -20,7 +20,7 @@ export function LoginScreen() {
     setBusy(true);
     setErr("");
     try {
-      const r = await login({ data: { sellerId: id } });
+      const r = await login({ data: { sellerId: id, role } });
       if (r.ok) setSession(r.seller);
       else setErr(r.error);
     } catch {

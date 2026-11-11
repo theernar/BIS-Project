@@ -40,6 +40,7 @@ export type DB = {
   defects: Defect[];
   procurements?: ProcurementGroup[];
   stock_movements?: StockMovement[];
+  expenses?: import("./expense-logic").Expense[];
 };
 
 export type Defect = {

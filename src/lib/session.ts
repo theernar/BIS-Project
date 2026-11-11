@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-export type Session = { seller_id: string; employee_id: number; full_name: string };
+export type Session = { seller_id: string; employee_id: number; full_name: string; role?: "seller" | "admin" };
+export const isAdmin = (s: Session | null | undefined) => s?.role === "admin";
+export const useIsAdmin = () => isAdmin(useSession());
 const KEY = "crm-seller-session";
 const listeners = new Set<() => void>();
 let cache: Session | null | undefined;

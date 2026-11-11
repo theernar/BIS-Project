@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Boxes, Menu, X, RotateCcw, LogOut } from "lucide-react";
-import { setSession, useSession } from "@/lib/session";
+import { isAdmin, setSession, useSession } from "@/lib/session";
 import { resetDB } from "@/lib/crm-store";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ const NAV = [
   { to: "/orders", label: "Тапсырыстар" },
   { to: "/defects", label: "Ақаулы тауарлар" },
 ] as const;
+const ADMIN_NAV = [{ to: "/expenses", label: "Осы айдағы жалпы шығындар" }] as const;
 
 const linkCls = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 const activeCls = "bg-primary text-primary-foreground hover:text-primary-foreground";
@@ -21,6 +22,7 @@ const activeCls = "bg-primary text-primary-foreground hover:text-primary-foregro
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const session = useSession();
+  const nav = isAdmin(session) ? [...NAV, ...ADMIN_NAV] : NAV;
   const reset = () => {
     if (confirm("Барлық деректерді үлгі деректерге қайтару керек пе?")) {
       resetDB();
@@ -38,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>Aza <span className="text-muted-foreground">Market</span></span>
           </Link>
           <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft xl:flex">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link key={n.to} to={n.to} className={linkCls} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {n.label}
               </Link>
@@ -61,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {open && (
           <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 xl:hidden">
-            {[...NAV, { to: "/profile", label: "Менің аккаунтым" } as const].map((n) => (
+            {[...nav, { to: "/profile", label: "Менің аккаунтым" } as const].map((n) => (
               <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className={linkCls + " text-center"} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {n.label}
               </Link>
