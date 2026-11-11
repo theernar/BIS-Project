@@ -29,7 +29,7 @@ export type Order = {
   payment_method: PaymentMethod | null;
   total_amount: number;
   /** Free-text seller name entered when the cash register was opened. */
-  seller_name?: string;
+  seller_name?: string | undefined;
 };
 
 /** Displayed seller name: the cash-register name if recorded, else the employee's name. */
