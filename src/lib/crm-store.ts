@@ -5,9 +5,11 @@ import { seed } from "./crm-seed";
 import { getSessionToken } from "./session";
 import { importLocalDB, loadRemoteDB, pushChanges } from "./db.functions";
 
-const KEY = "crm-erp-db-v2";
+const KEY = "crm-erp-db-v3";
 const IMPORTED_KEY = "crm-imported-to-supabase-v1";
-let state: DB = seed;
+/** Empty until Supabase data loads, so sample records never show or get saved. */
+const EMPTY: DB = { customers: [], employees: [], products: [], orders: [], order_items: [], defects: [], procurements: [], stock_movements: [], expenses: [], store_openings: [] };
+let state: DB = EMPTY;
 let loaded = false;
 let hadLocalData = false;
 let pending = 0;
@@ -41,7 +43,7 @@ function migrate(db: DB): DB {
     products: (db.products ?? []).map((p) => {
       const s = seed.products.find((s) => s.product_id === p.product_id);
       // Bundled sample photos have different addresses in preview and live site; use this build's copy.
-      const local = !p.image_url || p.image_url.startsWith("/");
+      const local = !!p.image_url?.startsWith("/");
       return {
         ...p,
         image_url: local && s ? s.image_url : p.image_url ?? "",
@@ -144,10 +146,6 @@ export function startSync(): () => void {
   return () => { stop = true; clearInterval(id); window.removeEventListener("focus", onFocus); window.removeEventListener("online", onFocus); };
 }
 
-export function resetDB() {
-  setDB(seed);
-}
-
 export function useDB(): DB {
   return useSyncExternalStore(
     (l) => {
@@ -155,6 +153,6 @@ export function useDB(): DB {
       return () => listeners.delete(l);
     },
     getDB,
-    () => seed,
+    () => EMPTY,
   );
 }

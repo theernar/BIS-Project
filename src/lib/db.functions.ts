@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 type ChangesIn = Record<string, { upsert: Record<string, unknown>[]; delete: (string | number)[] }>;
 
 export const loadRemoteDB = createServerFn({ method: "POST" })
-  .inputValidator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }) => {
     const { verifyToken } = await import("./session-token.server");
     await verifyToken(data.token);
@@ -12,7 +12,7 @@ export const loadRemoteDB = createServerFn({ method: "POST" })
   });
 
 export const pushChanges = createServerFn({ method: "POST" })
-  .inputValidator((i: { token: string; changes: ChangesIn }) => i)
+  .validator((i: { token: string; changes: ChangesIn }) => i)
   .handler(async ({ data }) => {
     const { verifyToken } = await import("./session-token.server");
     const who = await verifyToken(data.token);
@@ -28,7 +28,7 @@ export const pushChanges = createServerFn({ method: "POST" })
   });
 
 export const importLocalDB = createServerFn({ method: "POST" })
-  .inputValidator((i: { token: string; db: Record<string, Record<string, unknown>[]> }) => i)
+  .validator((i: { token: string; db: Record<string, Record<string, unknown>[]> }) => i)
   .handler(async ({ data }) => {
     const { verifyToken } = await import("./session-token.server");
     await verifyToken(data.token);

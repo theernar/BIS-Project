@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Boxes, Menu, X, RotateCcw, LogOut } from "lucide-react";
+import { Boxes, Menu, X, LogOut } from "lucide-react";
 import { isAdmin, setSession, useSession } from "@/lib/session";
-import { resetDB } from "@/lib/crm-store";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
@@ -25,12 +23,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const session = useSession();
   const nav = isAdmin(session) ? [...NAV, ...ADMIN_NAV] : NAV;
-  const reset = () => {
-    if (confirm("Барлық деректерді үлгі деректерге қайтару керек пе?")) {
-      resetDB();
-      toast.success("Үлгі деректер қалпына келтірілді");
-    }
-  };
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
@@ -49,9 +41,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={reset} title="Үлгі деректерді қалпына келтіру" aria-label="Үлгі деректерді қалпына келтіру" className="shrink-0 rounded-full">
-              <RotateCcw className="h-4 w-4" />
-            </Button>
             <Link to="/profile" title="Менің аккаунтым" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
               {session?.full_name?.[0] ?? "S"}
             </Link>
