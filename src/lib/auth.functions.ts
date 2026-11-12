@@ -13,9 +13,11 @@ export const loginSeller = createServerFn({ method: "POST" })
     if (data.role === "admin") {
       const a = ADMINS[data.sellerId];
       if (!a) return { ok: false as const, error: "Администратор ID қате. ID-ді тексеріп, қайталап көріңіз." };
-      return { ok: true as const, seller: { seller_id: data.sellerId, ...a, role: "admin" as const } };
+      const { signToken } = await import("./session-token.server");
+      return { ok: true as const, seller: { seller_id: data.sellerId, ...a, role: "admin" as const, token: await signToken({ seller_id: data.sellerId, employee_id: a.employee_id, role: "admin" }) } };
     }
     const s = SELLERS[data.sellerId];
     if (!s) return { ok: false as const, error: "Сатушы ID қате. ID-ді тексеріп, қайталап көріңіз." };
-    return { ok: true as const, seller: { seller_id: data.sellerId, ...s, role: "seller" as const } };
+    const { signToken } = await import("./session-token.server");
+    return { ok: true as const, seller: { seller_id: data.sellerId, ...s, role: "seller" as const, token: await signToken({ seller_id: data.sellerId, employee_id: s.employee_id, role: "seller" }) } };
   });

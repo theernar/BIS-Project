@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Seller sign-in: seller IDs are validated by the `loginSeller` server function (src/lib/auth.functions.ts); the browser only stores the returned session. Why: keep seller accounts out of browser code.
-- Business data lives in the browser store; replenishment rules and its mutation adapter are separate from legacy sales rules. Why: preserve sales history and keep procurement ready for a future database adapter; the connected database is not yet used by the app.
+- Business data is mirrored to Supabase: crm-store keeps an in-memory/localStorage copy, setDB pushes row diffs via db.functions (server-only service role, HMAC session token from loginSeller), and polls every 5s for remote edits. Why: one shared database editable from the site or Supabase, with read-only offline cache.
 - Procurement receipt totals are cumulative; update stock only by the difference and append a before/after audit entry in the same store mutation. Why: repeated saves and delivery corrections must not duplicate inventory.
 - Order stock projections use a pure display-only helper and local draft state, never inventory mutations. Why: requested quantities must not count as physically received stock.
 - Offline shell uses vite-plugin-pwa generateSW with NetworkFirst navigations and precached hashed assets; registration only occurs through src/lib/pwa.ts after hydration with preview, iframe, and kill-switch guards. Why: offline access must not stale-cache editor previews or server calls.

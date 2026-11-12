@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { LoginScreen } from "@/components/crm/LoginScreen";
 import { useSession } from "@/lib/session";
 import { PwaControls } from "@/components/crm/PwaControls";
+import { startSync } from "@/lib/crm-store";
 
 function NotFoundComponent() {
   return (
@@ -126,6 +127,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const session = useSession();
+  const token = session?.token;
+  useEffect(() => (token ? startSync() : undefined), [token]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export type Session = { seller_id: string; employee_id: number; full_name: string; role?: "seller" | "admin" };
+export type Session = { seller_id: string; employee_id: number; full_name: string; role?: "seller" | "admin"; token?: string };
+export const getSessionToken = () => read()?.token;
 export const isAdmin = (s: Session | null | undefined) => s?.role === "admin";
 export const useIsAdmin = () => isAdmin(useSession());
 const KEY = "crm-seller-session";
@@ -11,6 +12,7 @@ function read(): Session | null {
   if (cache !== undefined) return cache;
   try {
     cache = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (cache && !cache.token) cache = null;
   } catch {
     cache = null;
   }

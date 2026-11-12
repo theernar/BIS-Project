@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_meta: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           city: string
@@ -63,22 +81,7 @@ export type Database = {
           reason?: string
           reported_date?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "defects_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["employee_id"]
-          },
-          {
-            foreignKeyName: "defects_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["product_id"]
-          },
-        ]
+        Relationships: []
       }
       employees: {
         Row: {
@@ -104,6 +107,33 @@ export type Database = {
         }
         Relationships: []
       }
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          description: string
+          expense_date: string
+          expense_id: number
+          title: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          description?: string
+          expense_date: string
+          expense_id: number
+          title: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          description?: string
+          expense_date?: string
+          expense_id?: number
+          title?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           order_id: number
@@ -126,67 +156,61 @@ export type Database = {
           quantity?: number
           unit_price?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "order_items_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["order_id"]
-          },
-          {
-            foreignKeyName: "order_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["product_id"]
-          },
-        ]
+        Relationships: []
       }
       orders: {
         Row: {
-          customer_id: number
+          customer_id: number | null
           employee_id: number
           order_date: string
           order_id: number
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          seller_name: string | null
           status: Database["public"]["Enums"]["order_status"]
           total_amount: number
         }
         Insert: {
-          customer_id: number
+          customer_id?: number | null
           employee_id: number
           order_date?: string
           order_id?: number
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          seller_name?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_amount?: number
         }
         Update: {
-          customer_id?: number
+          customer_id?: number | null
           employee_id?: number
           order_date?: string
           order_id?: number
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          seller_name?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_amount?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "orders_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["customer_id"]
-          },
-          {
-            foreignKeyName: "orders_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["employee_id"]
-          },
-        ]
+        Relationships: []
+      }
+      procurements: {
+        Row: {
+          created_at: string
+          employee_id: number
+          lines: Json
+          procurement_id: number
+        }
+        Insert: {
+          created_at: string
+          employee_id: number
+          lines?: Json
+          procurement_id: number
+        }
+        Update: {
+          created_at?: string
+          employee_id?: number
+          lines?: Json
+          procurement_id?: number
+        }
+        Relationships: []
       }
       products: {
         Row: {
@@ -224,6 +248,81 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_movements: {
+        Row: {
+          created_at: string
+          delta: number
+          employee_id: number
+          line_id: number
+          movement_id: number
+          previous_received: number
+          procurement_id: number
+          product_id: number
+          received: number
+          stock_after: number
+          stock_before: number
+        }
+        Insert: {
+          created_at: string
+          delta: number
+          employee_id: number
+          line_id: number
+          movement_id: number
+          previous_received: number
+          procurement_id: number
+          product_id: number
+          received: number
+          stock_after: number
+          stock_before: number
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          employee_id?: number
+          line_id?: number
+          movement_id?: number
+          previous_received?: number
+          procurement_id?: number
+          product_id?: number
+          received?: number
+          stock_after?: number
+          stock_before?: number
+        }
+        Relationships: []
+      }
+      store_openings: {
+        Row: {
+          close_time: string | null
+          closed_at: string | null
+          date: string
+          employee_id: number
+          full_name: string
+          opened_at: string
+          opening_id: string
+          time: string
+        }
+        Insert: {
+          close_time?: string | null
+          closed_at?: string | null
+          date: string
+          employee_id: number
+          full_name: string
+          opened_at: string
+          opening_id: string
+          time: string
+        }
+        Update: {
+          close_time?: string | null
+          closed_at?: string | null
+          date?: string
+          employee_id?: number
+          full_name?: string
+          opened_at?: string
+          opening_id?: string
+          time?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -233,7 +332,7 @@ export type Database = {
     }
     Enums: {
       order_status: "New" | "Processing" | "Paid" | "Cancelled" | "Refunded"
-      payment_method: "Cash" | "Card" | "Bank Transfer" | "Kaspi"
+      payment_method: "Cash" | "Card" | "Bank Transfer" | "Kaspi" | "Halyk"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -362,7 +461,7 @@ export const Constants = {
   public: {
     Enums: {
       order_status: ["New", "Processing", "Paid", "Cancelled", "Refunded"],
-      payment_method: ["Cash", "Card", "Bank Transfer", "Kaspi"],
+      payment_method: ["Cash", "Card", "Bank Transfer", "Kaspi", "Halyk"],
     },
   },
 } as const
