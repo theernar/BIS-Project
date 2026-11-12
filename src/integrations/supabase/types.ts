@@ -83,13 +83,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "defects_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["employee_id"]
-          },
-          {
             foreignKeyName: "defects_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
@@ -248,15 +241,7 @@ export type Database = {
           lines?: Json
           procurement_id?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "procurements_employee_id_fkey"
-            columns: ["employee_id"]
-            isOneToOne: false
-            referencedRelation: "employees"
-            referencedColumns: ["employee_id"]
-          },
-        ]
+        Relationships: []
       }
       products: {
         Row: {
