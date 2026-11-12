@@ -81,7 +81,22 @@ export type Database = {
           reason?: string
           reported_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "defects_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "defects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["product_id"]
+          },
+        ]
       }
       employees: {
         Row: {
@@ -156,7 +171,22 @@ export type Database = {
           quantity?: number
           unit_price?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["product_id"]
+          },
+        ]
       }
       orders: {
         Row: {
@@ -189,7 +219,15 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           total_amount?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["customer_id"]
+          },
+        ]
       }
       procurements: {
         Row: {
@@ -210,7 +248,15 @@ export type Database = {
           lines?: Json
           procurement_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "procurements_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["employee_id"]
+          },
+        ]
       }
       products: {
         Row: {
@@ -288,7 +334,22 @@ export type Database = {
           stock_after?: number
           stock_before?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_procurement_id_fkey"
+            columns: ["procurement_id"]
+            isOneToOne: false
+            referencedRelation: "procurements"
+            referencedColumns: ["procurement_id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["product_id"]
+          },
+        ]
       }
       store_openings: {
         Row: {
