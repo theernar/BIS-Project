@@ -19,3 +19,4 @@
 - Render the dashboard at /dashboard and redirect / there; product list and dedicated detail routes share ProductWorkspace for editing. Why: removed home navigation and full-page details must preserve entry links and product management.
 - Expenses live in the browser store (db.expenses); monthly reports use pure helpers in src/lib/expense-logic.ts and admin-only pages via AdminOnly + session role. Why: keep reports consistent with sales data and gate admin features.
 - Store opening records live in db.store_openings (Asia/Almaty date/time, one per cash session id) with pure helpers in src/lib/opening-logic.ts. Why: dedupe refreshes and keep stats derived from real openings.
+- Seller performance uses a read-only helper over authenticated employee IDs, Paid orders and unique closed opening dates; keep the administrator profile separate. Why: monthly salary and bonus counts stay idempotent without changing cash-register writes or unrelated admin screens.

@@ -1,4 +1,5 @@
 # PWA conversion
+- [ ] Update seller account with month filter, completed-day details, salary and bonus rules; test calculations and personal views.
 - [x] Update only Orders: remove heading divider, rename catalog option, show current stock and temporary stock-plus-requested totals; verify inventory remains unchanged until receipt.
 - [x] Replace Orders with dated multi-product procurement groups, delivery tracking, and delta-based stock updates.
 - [x] Test procurement rules and verify catalog/partial-delivery flows on desktop and mobile.

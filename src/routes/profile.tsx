@@ -1,11 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Coins, ShoppingBag, Wallet } from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, CalendarCheck, ChevronDown, ChevronRight, Coins, Gift, ShoppingBag, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/crm/AppShell";
 import { SalesChart } from "@/components/crm/SalesChart";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { useDB } from "@/lib/crm-store";
 import { money, monthStats, orderTotal, STATUS_LABEL, payLabel, SELLER_COMMISSION_RATE } from "@/lib/crm-logic";
-import { useSession } from "@/lib/session";
+import { isAdmin, useSession } from "@/lib/session";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { monthLabel } from "@/components/crm/AdminOnly";
+import { almatyParts } from "@/lib/opening-logic";
+import { sellerMonths, sellerPerformance } from "@/lib/seller-performance";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -22,6 +29,83 @@ export const Route = createFileRoute("/profile")({
 });
 
 function Profile() {
+  const session = useSession();
+  return isAdmin(session) ? <AdminProfile /> : <SellerProfile />;
+}
+
+function SellerProfile() {
+  const db = useDB();
+  const session = useSession();
+  const [month, setMonth] = useState(() => almatyParts(new Date()).date.slice(0, 7));
+  const [daysOpen, setDaysOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  if (!session) return null;
+  const eid = session.employee_id;
+  const stats = sellerPerformance(db, eid, month);
+  const st = monthStats(db, month, eid);
+  const months = sellerMonths(db, eid);
+  const cards = [
+    { label: "Сатушы ID", value: session.seller_id, icon: BadgeCheck, bg: "pastel-1" },
+    { label: "Осы айдағы жалпы сатылымым", value: money(stats.revenue), icon: Coins, bg: "pastel-2" },
+    { label: "Осы айда жұмысқа шыққан күнім", value: `${stats.days.length} күн`, icon: CalendarCheck, bg: "pastel-3", clickable: true },
+    { label: "Айлық табыс", value: money(stats.earnings), icon: Wallet, bg: "pastel-4" },
+    { label: "Бонус", value: stats.bonuses, icon: Gift, bg: "pastel-1", caption: "50 000 ₸-ден жоғары күндік сатылым үшін берілетін бонус." },
+  ];
+  const itemsFor = (orderId: number) => db.order_items.filter((i) => i.order_id === orderId);
+  const productName = (productId: number) => db.products.find((p) => p.product_id === productId)?.name ?? `#${productId}`;
+
+  return (
+    <div>
+      <PageHeader title="Менің аккаунтым" action={
+        <Select value={month} onValueChange={(value) => { setMonth(value); setExpanded(null); }}>
+          <SelectTrigger aria-label="Айды таңдау" className="w-52"><SelectValue /></SelectTrigger>
+          <SelectContent>{months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
+        </Select>
+      } />
+      <section className="mb-6 flex items-center gap-4">
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{session.full_name[0]}</span>
+        <div className="min-w-0"><h2 className="break-words text-xl font-bold">{session.full_name}</h2><p className="text-sm text-muted-foreground">{monthLabel(month)}</p></div>
+      </section>
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {cards.map((c) => {
+          const content = <><div className="mb-4 flex items-center justify-between"><span className={`${c.bg} grid h-11 w-11 shrink-0 place-items-center rounded-xl`}><c.icon className="h-5 w-5" /></span>{c.clickable && <ChevronRight className="h-4 w-4 text-muted-foreground" />}</div><p className="break-words text-2xl font-extrabold">{c.value}</p><p className="mt-1 text-sm text-muted-foreground">{c.label}</p>{c.caption && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.caption}</p>}</>;
+          return c.clickable ? <Button key={c.label} variant="outline" onClick={() => setDaysOpen(true)} aria-label="Жұмыс күндерін көру" className="block h-auto whitespace-normal rounded-lg bg-card p-5 text-left shadow-soft hover:border-primary">{content}</Button> : <div key={c.label} className="rounded-lg border border-border bg-card p-5 shadow-soft">{content}</div>;
+        })}
+      </div>
+      <SalesChart db={db} month={month} employeeId={eid} title="Менің айлық нәтижелерім" />
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <section className="min-w-0 lg:col-span-2">
+          <h2 className="mb-3 text-lg font-bold">Менің сату тарихым</h2>
+          <div className="divide-y divide-border">
+            {stats.history.length === 0 && <p className="py-3 text-sm text-muted-foreground">Осы айда сату жоқ.</p>}
+            {stats.history.map((o) => <div key={o.order_id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div className="min-w-0 flex-1"><p className="break-words font-semibold">#{o.order_id} · {itemsFor(o.order_id).map((i) => productName(i.product_id)).join(", ")}</p><p className="text-muted-foreground">{o.order_date} · {payLabel(o.payment_method)}</p></div><div className="flex flex-wrap items-center gap-3"><Pill tone={statusTone[o.status]}>{STATUS_LABEL[o.status]}</Pill><b>{money(orderTotal(db, o.order_id))}</b></div></div>)}
+          </div>
+        </section>
+        <section className="min-w-0"><h2 className="mb-3 text-lg font-bold">Менің ең көп сатылған тауарларым</h2><ul className="space-y-3">
+          {st.products.length === 0 && <li className="text-sm text-muted-foreground">Осы айда төленген сату жоқ.</li>}
+          {st.products.slice(0, 5).map((p) => { const product = db.products.find((x) => x.product_id === p.product_id); return <li key={p.product_id} className="flex items-center gap-3">{product?.image_url && <img src={product.image_url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}<span className="min-w-0 flex-1 break-words text-sm font-medium">{productName(p.product_id)}</span><span className="shrink-0 text-right text-xs"><b className="block text-sm">{p.qty} дана</b>{money(p.revenue)}</span></li>; })}
+        </ul></section>
+      </div>
+      <Dialog open={daysOpen} onOpenChange={setDaysOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Менің жұмыс күндерім · {monthLabel(month)}</DialogTitle></DialogHeader>
+          <div className="flex flex-wrap justify-between gap-2 border-b border-border pb-3 text-sm"><span>{stats.days.length} күн</span><b>Айлық табыс: {money(stats.earnings)}</b></div>
+          {stats.days.length === 0 && <p className="py-4 text-sm text-muted-foreground">Осы айда аяқталған жұмыс күні жоқ.</p>}
+          <div className="divide-y divide-border">{stats.days.map((day) => <div key={day.date}>
+            <Button variant="ghost" aria-expanded={expanded === day.date} onClick={() => setExpanded(expanded === day.date ? null : day.date)} className="h-auto w-full justify-between gap-3 whitespace-normal py-4"><span>{day.date}</span><span className="flex items-center gap-2">{money(day.revenue)}<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${expanded === day.date ? "rotate-180" : ""}`} /></span></Button>
+            {expanded === day.date && <div className="pb-4">
+              <div className="mb-3 space-y-1 text-xs text-muted-foreground">{day.sessions.map((s) => <p key={s.opening_id}>Касса: {s.time} – {s.close_time}</p>)}</div>
+              {day.sales.length === 0 && <p className="text-sm text-muted-foreground">Бұл күні төленген сату жоқ.</p>}
+              {day.sales.map((o) => <div key={o.order_id} className="border-t border-border py-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><b>#{o.order_id}</b><b>{money(orderTotal(db, o.order_id))}</b></div>{itemsFor(o.order_id).map((i) => <p key={i.order_item_id} className="mt-1 break-words">{productName(i.product_id)} · {i.quantity} дана × {money(i.unit_price)}</p>)}<p className="mt-1 text-xs text-muted-foreground">{payLabel(o.payment_method)}</p></div>)}
+            </div>}
+          </div>)}</div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function AdminProfile() {
   const db = useDB();
   const session = useSession();
   if (!session) return null;
