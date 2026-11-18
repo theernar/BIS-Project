@@ -27,7 +27,7 @@ function fromRow(t: TableName, r: Record<string, unknown>) {
   for (const [k, v] of Object.entries(r)) if (v !== null) o[k] = v;
   for (const k of NUMERIC[t] ?? []) if (o[k] !== undefined) o[k] = Number(o[k]);
   if (t === "orders") o["customer_id"] = Number(o["customer_id"] ?? 0);
-  if (t === "products") for (const k of ["image_url", "supplier_name", "description"]) o[k] ??= "";
+  if (t === "products") { for (const k of ["image_url", "supplier_name", "description", "brand", "sku", "barcode"]) o[k] ??= ""; o["platform"] ??= "universal"; o["models"] ??= []; }
   if (t === "expenses") o["description"] ??= "";
   return o;
 }

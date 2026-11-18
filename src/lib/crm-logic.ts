@@ -13,6 +13,11 @@ export type Product = {
   supplier_name: string;
   cost_price: number;
   description: string;
+  platform?: string;
+  brand?: string;
+  models?: string[];
+  sku?: string;
+  barcode?: string;
 };
 export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunded";
 export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];

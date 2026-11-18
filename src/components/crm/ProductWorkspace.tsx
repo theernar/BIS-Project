@@ -1,7 +1,8 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, ImagePlus, PackageX, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, AlertTriangle, BatteryCharging, Cable, Gem, Headphones, ImagePlus, LayoutGrid, PackageX, Pencil, Plug, Plus, Search, Shield, Smartphone, Trash2, Watch, Wrench, X } from "lucide-react";
+import { BRANDS, CATEGORIES, MODELS, PLATFORMS, compatLabel, filterProducts, normCategory, platformOf, type Platform } from "@/lib/product-catalog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,19 +25,31 @@ type Form = {
   stock_qty: string;
   image_url: string;
   description: string;
+  platform: Platform;
+  brand: string;
+  models: string[];
+  sku: string;
+  barcode: string;
 };
 
-const emptyForm: Form = { name: "", category: "", supplier_name: "", cost_price: "", price: "", stock_qty: "", image_url: "", description: "" };
+const CAT_ICON = [Smartphone, Shield, Cable, Plug, BatteryCharging, Headphones, Wrench, Watch, Gem];
+
+const emptyForm: Form = { name: "", category: "", supplier_name: "", cost_price: "", price: "", stock_qty: "", image_url: "", description: "", platform: "universal", brand: "", models: [], sku: "", barcode: "" };
 
 const toForm = (p: Product): Form => ({
   name: p.name,
-  category: p.category,
+  category: normCategory(p.category),
   supplier_name: p.supplier_name,
   cost_price: String(p.cost_price || ""),
   price: String(p.price),
   stock_qty: String(p.stock_qty),
   image_url: p.image_url,
   description: p.description,
+  platform: platformOf(p),
+  brand: p.brand ?? "",
+  models: p.models ?? [],
+  sku: p.sku ?? "",
+  barcode: p.barcode ?? "",
 });
 
 export function ProductWorkspace({ productId }: { productId?: string }) {
@@ -48,30 +61,31 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
   const [cat, setCat] = useState("all");
   const [stock, setStock] = useState("all");
   const [sort, setSort] = useState("default");
+  const [platform, setPlatform] = useState("all");
+  const [brand, setBrand] = useState("all");
+  const [model, setModel] = useState("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
   const [editing, setEditing] = useState<{ id?: number; form: Form } | null>(null);
   const viewing = db.products.find((p) => String(p.product_id) === productId);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const cats = useMemo(() => [...new Set(db.products.map((p) => p.category))].sort(), [db.products]);
   const low = db.products.filter(isLowStock);
+  const sold = useMemo(() => {
+    const paid = new Set(db.orders.filter((o) => o.status === "Paid").map((o) => o.order_id));
+    const m: Record<number, number> = {};
+    for (const i of db.order_items) if (paid.has(i.order_id)) m[i.product_id] = (m[i.product_id] ?? 0) + i.quantity;
+    return m;
+  }, [db.orders, db.order_items]);
+  const brands = platform === "all" ? [...BRANDS.iphone, ...BRANDS.android] : BRANDS[platform as Platform] ?? [];
+  const models = brand !== "all" ? MODELS[brand] ?? [] : [];
+  const visible = useMemo(() => filterProducts(db.products, { q, category: cat, platform, brand, model, stock, minPrice, maxPrice, sort, lowThreshold: LOW_STOCK_THRESHOLD, sold }), [db.products, q, cat, platform, brand, model, stock, minPrice, maxPrice, sort, sold]);
+  const catCount = (c: string) => db.products.filter((p) => normCategory(p.category) === c).length;
+  const filtered = q || cat !== "all" || platform !== "all" || stock !== "all" || minPrice || maxPrice || sort !== "default";
+  const clear = () => { setQ(""); setCat("all"); setPlatform("all"); setBrand("all"); setModel("all"); setStock("all"); setMinPrice(""); setMaxPrice(""); setSort("default"); };
+  const chip = (on: boolean) => `inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`;
 
-  const visible = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = db.products.filter((p) => {
-      if (needle && !`${p.name} ${p.category} ${admin ? p.supplier_name : ""}`.toLowerCase().includes(needle)) return false;
-      if (cat !== "all" && p.category !== cat) return false;
-      if (stock === "in" && p.stock_qty <= 0) return false;
-      if (stock === "low" && !isLowStock(p)) return false;
-      if (stock === "out" && p.stock_qty > 0) return false;
-      return true;
-    });
-    if (sort === "asc") return [...list].sort((a, b) => a.price - b.price);
-    if (sort === "desc") return [...list].sort((a, b) => b.price - a.price);
-    if (sort === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
-    return list;
-  }, [db.products, q, cat, stock, sort]);
-
-  const set = (k: keyof Form, v: string) => setEditing((e) => (e ? { ...e, form: { ...e.form, [k]: v } } : e));
+  const set = (k: Exclude<keyof Form, "models" | "platform">, v: string) => setEditing((e) => (e ? { ...e, form: { ...e.form, [k]: v } } : e));
 
   const pickFile = (f: File | undefined) => {
     if (!f) return;
@@ -92,6 +106,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
     };
     if (!f.name.trim()) return fail(t("Атауы міндетті"));
     if (!f.category.trim()) return fail(t("Санаты міндетті"));
+    const universal = f.platform === "universal";
     const price = Number(f.price);
     const cost = f.cost_price === "" ? 0 : Number(f.cost_price);
     const qty = Number(f.stock_qty === "" ? "0" : f.stock_qty);
@@ -109,6 +124,11 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
       stock_qty: qty,
       image_url: f.image_url.trim(),
       description: f.description.trim(),
+      platform: f.platform,
+      brand: universal ? "" : f.brand,
+      models: universal ? [] : f.models,
+      sku: f.sku.trim(),
+      barcode: f.barcode.trim(),
     };
     setDB({
       ...d,
@@ -157,41 +177,69 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
         </div>
       )}
 
-      {/* toolbar */}
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Тауарларды іздеу…")} className="h-10 rounded-full bg-card pl-10" />
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:flex">
-          <Select value={cat} onValueChange={setCat}>
-            <SelectTrigger aria-label={t("Санат")}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("Барлық санаттар")}</SelectItem>
-              {cats.map((c) => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={stock} onValueChange={setStock}>
-            <SelectTrigger aria-label={t("Қор")}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("Кез келген қор")}</SelectItem>
-              <SelectItem value="in">{t("Қоймада бар")}</SelectItem>
-              <SelectItem value="low">{t("Қоры аз")}</SelectItem>
-              <SelectItem value="out">{t("Қоймада жоқ")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={sort} onValueChange={setSort}>
-            <SelectTrigger aria-label={t("Сұрыптау")}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="default">{t("Әдепкі рет")}</SelectItem>
-              <SelectItem value="asc">{t("Баға: арзаннан қымбатқа")}</SelectItem>
-              <SelectItem value="desc">{t("Баға: қымбаттан арзанға")}</SelectItem>
-              <SelectItem value="name">{t("Атауы А–Я")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      {/* search */}
+      <div className="relative mb-5">
+        <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Атауы, моделі, бренді, SKU немесе штрихкод бойынша іздеу…")} className="h-14 rounded-full border-border bg-card pl-14 pr-12 text-base shadow-soft" />
+        {q && <button type="button" aria-label={t("Сүзгілерді тазалау")} onClick={() => setQ("")} className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
+      </div>
+
+      {/* categories */}
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-10">
+        <button type="button" onClick={() => setCat("all")} className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all ${cat === "all" ? "border-primary bg-primary text-primary-foreground shadow-soft" : "border-border bg-card hover:-translate-y-0.5 hover:shadow-soft"}`}>
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${cat === "all" ? "bg-accent text-accent-foreground" : "bg-muted"}`}><LayoutGrid className="h-4 w-4" /></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-semibold">{t("Барлығы")}</span><span className="text-xs opacity-70">{db.products.length}</span></span>
+        </button>
+        {CATEGORIES.map((c, i) => { const Icon = CAT_ICON[i] ?? Gem; const on = cat === c; return (
+          <button key={c} type="button" onClick={() => setCat(on ? "all" : c)} title={t(c)} className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all ${on ? "border-primary bg-primary text-primary-foreground shadow-soft" : "border-border bg-card hover:-translate-y-0.5 hover:shadow-soft"}`}>
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${on ? "bg-accent text-accent-foreground" : "bg-muted"}`}><Icon className="h-4 w-4" /></span>
+            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{t(c)}</span><span className="text-xs opacity-70">{catCount(c)}</span></span>
+          </button>); })}
+      </div>
+
+      {/* platform */}
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {[{ key: "all", label: "Барлығы" }, ...PLATFORMS].map((p) => (
+          <button key={p.key} type="button" className={chip(platform === p.key)} onClick={() => { setPlatform(p.key); setBrand("all"); setModel("all"); }}>{t(p.label)}</button>
+        ))}
+      </div>
+
+      {/* filters */}
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Select value={brand} onValueChange={(v) => { setBrand(v); setModel("all"); }} disabled={!brands.length}>
+          <SelectTrigger aria-label={t("Бренд")}><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">{t("Барлық брендтер")}</SelectItem>{brands.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={model} onValueChange={setModel} disabled={!models.length}>
+          <SelectTrigger aria-label={t("Үйлесімді модельдер")}><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">{t("Барлық модельдер")}</SelectItem>{models.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={stock} onValueChange={setStock}>
+          <SelectTrigger aria-label={t("Қор")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("Кез келген қор")}</SelectItem>
+            <SelectItem value="in">{t("Қоймада бар")}</SelectItem>
+            <SelectItem value="low">{t("Қоры аз")}</SelectItem>
+            <SelectItem value="out">{t("Қоймада жоқ")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input type="number" min={0} inputMode="numeric" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder={t("Бағасы, бастап")} className="h-10 rounded-xl bg-card" />
+        <Input type="number" min={0} inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder={t("Баға, дейін")} className="h-10 rounded-xl bg-card" />
+        <Select value={sort} onValueChange={setSort}>
+          <SelectTrigger aria-label={t("Сұрыптау")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="default">{t("Әдепкі рет")}</SelectItem>
+            <SelectItem value="name">{t("Атауы А–Я")}</SelectItem>
+            <SelectItem value="asc">{t("Баға: арзаннан қымбатқа")}</SelectItem>
+            <SelectItem value="desc">{t("Баға: қымбаттан арзанға")}</SelectItem>
+            <SelectItem value="sold">{t("Көп сатылған")}</SelectItem>
+            <SelectItem value="stock">{t("Қоры көп")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
+        <span><b className="text-foreground">{visible.length}</b> {t("Тауар табылды")}</span>
+        {filtered && <Button variant="ghost" size="sm" className="rounded-full" onClick={clear}><X className="h-4 w-4" />{t("Сүзгілерді тазалау")}</Button>}
       </div>
 
       {/* card grid */}
@@ -249,7 +297,8 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
               </div>
               <div className="space-y-1.5 p-4">
                 <Link to="/products/$productId" params={{ productId: String(p.product_id) }} className="block truncate text-sm font-semibold" title={p.name}>{p.name}</Link>
-                <p className="text-xs text-muted-foreground">{p.category}</p>
+                <p className="truncate text-xs text-muted-foreground">{t(normCategory(p.category))}</p>
+                <p className="flex items-center gap-1 truncate text-xs font-medium"><Smartphone className="h-3 w-3 shrink-0 text-muted-foreground" />{compatLabel(p)}</p>
                 <div className="flex items-end justify-between gap-2 pt-1">
                   <span className="text-lg font-bold tracking-tight text-primary">{money(p.price)}</span>
                   <span className={`text-xs font-medium ${isLowStock(p) ? "text-warning-foreground" : "text-muted-foreground"}`}>
@@ -272,7 +321,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 {viewing.image_url ? <img src={viewing.image_url} alt={viewing.name} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center"><ImagePlus className="h-12 w-12 text-muted-foreground" /></div>}
               </div>
               <div className="min-w-0 space-y-8">
-                <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">{t("Тауар мәліметтері")}</h2><Detail label={t("Түпнұсқа атауы")} value={viewing.name} /><Detail label={t("Санат")} value={viewing.category || t("Көрсетілмеген")} />{admin && <Detail label={t("Сатып алу көзі")} value={viewing.supplier_name || t("Көрсетілмеген")} />}</section>
+                <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">{t("Тауар мәліметтері")}</h2><Detail label={t("Түпнұсқа атауы")} value={viewing.name} /><Detail label={t("Санат")} value={t(normCategory(viewing.category))} /><Detail label={t("Үйлесімділігі")} value={(viewing.models ?? []).length ? (viewing.models ?? []).join(", ") : compatLabel(viewing)} />{(viewing.sku || viewing.barcode) && <Detail label={`SKU / ${t("Штрихкод")}`} value={[viewing.sku, viewing.barcode].filter(Boolean).join(" · ")} />}{admin && <Detail label={t("Сатып алу көзі")} value={viewing.supplier_name || t("Көрсетілмеген")} />}</section>
                 <section className="grid grid-cols-1 gap-5 border-b border-border pb-6 sm:grid-cols-2">{admin && <Detail label={t("Сатып алу бағасы")} value={Number.isFinite(viewing.cost_price) ? money(viewing.cost_price) : t("Көрсетілмеген")} />}<Detail label={t("Сату бағасы")} value={money(viewing.price)} strong /><Detail label={t("Қордағы жалпы саны")} value={`${viewing.stock_qty}${t(" дана")}`} /></section>
                 <section><h2 className="mb-3 text-lg font-bold">{t("Тауар сипаттамасы")}</h2><p className="whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{viewing.description || t("Көрсетілмеген")}</p></section>
               </div>
@@ -329,15 +378,45 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
 
               <div className="grid gap-1.5">
                 <Label htmlFor="p-cat">{t("Санаты")}</Label>
-                <Input
-                  id="p-cat" maxLength={60} className="rounded-full" list="product-cats"
-                  value={editing.form.category} onChange={(e) => set("category", e.target.value)}
-                />
-                <datalist id="product-cats">
-                  {cats.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
+                <Select value={editing.form.category} onValueChange={(v) => set("category", v)}>
+                  <SelectTrigger id="p-cat"><SelectValue placeholder={t("Санаты")} /></SelectTrigger>
+                  <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{t(c)}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-1.5">
+                  <Label>{t("Платформа")}</Label>
+                  <Select value={editing.form.platform} onValueChange={(v) => setEditing((e) => e && { ...e, form: { ...e.form, platform: v as Platform, brand: v === "iphone" ? "Apple" : "", models: [] } })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{PLATFORMS.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label>{t("Бренд")}</Label>
+                  {editing.form.platform === "other"
+                    ? <Input className="rounded-full" maxLength={40} value={editing.form.brand} onChange={(e) => set("brand", e.target.value)} />
+                    : <Select value={editing.form.brand || "none"} disabled={editing.form.platform === "universal"} onValueChange={(v) => setEditing((e) => e && { ...e, form: { ...e.form, brand: v === "none" ? "" : v, models: [] } })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="none">—</SelectItem>{BRANDS[editing.form.platform].map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+                      </Select>}
+                </div>
+              </div>
+
+              {editing.form.platform !== "universal" && (MODELS[editing.form.brand] ?? []).length > 0 && (
+                <div className="grid gap-1.5">
+                  <Label>{t("Үйлесімді модельдер")}</Label>
+                  <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-border p-2">
+                    {(MODELS[editing.form.brand] ?? []).map((m) => { const on = editing.form.models.includes(m); return (
+                      <button key={m} type="button" className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
+                        onClick={() => setEditing((e) => e && { ...e, form: { ...e.form, models: on ? e.form.models.filter((x) => x !== m) : [...e.form.models, m] } })}>{m}</button>); })}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-1.5"><Label htmlFor="p-sku">SKU</Label><Input id="p-sku" maxLength={60} className="rounded-full" value={editing.form.sku} onChange={(e) => set("sku", e.target.value)} /></div>
+                <div className="grid gap-1.5"><Label htmlFor="p-bar">{t("Штрихкод")}</Label><Input id="p-bar" maxLength={60} className="rounded-full" value={editing.form.barcode} onChange={(e) => set("barcode", e.target.value)} /></div>
               </div>
 
               {admin && <div className="grid gap-1.5">

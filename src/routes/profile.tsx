@@ -16,6 +16,7 @@ import { almatyParts } from "@/lib/opening-logic";
 import { sellerMonths, sellerPerformance } from "@/lib/seller-performance";
 import { NotificationSettings } from "@/components/crm/NotificationSettings";
 import { MyPhoto } from "@/components/crm/MyPhoto";
+import { LanguageSettings } from "@/components/crm/LanguageSettings";
 
 function MyAvatar({ name }: { name: string }) {
   return <MyPhoto name={name} className="h-20 w-20 text-3xl ring-4 ring-background shadow-soft" />;
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/profile")({
 function Profile() {
   useLanguage();
   const session = useSession();
-  return isAdmin(session) ? <><NotificationSettings /><AdminProfile /></> : <><NotificationSettings /><SellerProfile /></>;
+  return isAdmin(session) ? <><LanguageSettings /><NotificationSettings /><AdminProfile /></> : <><LanguageSettings /><NotificationSettings /><SellerProfile /></>;
 }
 
 function SellerProfile() {

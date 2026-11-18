@@ -381,35 +381,50 @@ export type Database = {
       }
       products: {
         Row: {
+          barcode: string
+          brand: string
           category: string
           cost_price: number
           description: string | null
           image_url: string | null
+          models: string[]
           name: string
+          platform: string
           price: number
           product_id: number
+          sku: string
           stock_qty: number
           supplier_name: string | null
         }
         Insert: {
+          barcode?: string
+          brand?: string
           category: string
           cost_price: number
           description?: string | null
           image_url?: string | null
+          models?: string[]
           name: string
+          platform?: string
           price: number
           product_id?: number
+          sku?: string
           stock_qty: number
           supplier_name?: string | null
         }
         Update: {
+          barcode?: string
+          brand?: string
           category?: string
           cost_price?: number
           description?: string | null
           image_url?: string | null
+          models?: string[]
           name?: string
+          platform?: string
           price?: number
           product_id?: number
+          sku?: string
           stock_qty?: number
           supplier_name?: string | null
         }
