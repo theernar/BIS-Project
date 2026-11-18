@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
+import { Camera, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
 import { AdminOnly } from "@/components/crm/AdminOnly";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getSessionToken, useSession } from "@/lib/session";
-import { createStaff, listStaff, resetStaffPassword, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
+import { createStaff, listStaff, resetStaffPassword, setStaffPhoto, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
 import { ageFrom } from "@/lib/staff-logic";
 
 export const Route = createFileRoute("/employees")({
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/employees")({
   component: () => <AdminOnly><EmployeesPage /></AdminOnly>,
 });
 
-type Form = { full_name: string; phone: string; birth_date: string; gender: "male" | "female" | ""; role: StaffRole; start_date: string; active: boolean; username: string; password: string; confirm: string };
+type Form = { full_name: string; phone: string; birth_date: string; gender: "male" | "female" | ""; role: StaffRole; start_date: string; active: boolean; username: string; password: string; confirm: string; photo: string | null; photoChanged: boolean };
 const today = () => new Date().toISOString().slice(0, 10);
-const blank = (): Form => ({ full_name: "", phone: "", birth_date: "", gender: "", role: "seller", start_date: today(), active: true, username: "", password: "", confirm: "" });
+const blank = (): Form => ({ full_name: "", phone: "", birth_date: "", gender: "", role: "seller", start_date: today(), active: true, username: "", password: "", confirm: "", photo: null, photoChanged: false });
 const fieldCls = "h-11 rounded-xl";
 const brandBtn = "h-10 rounded-xl bg-accent px-4 font-semibold text-accent-foreground shadow-glow transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:brightness-95 active:translate-y-0 active:scale-[0.98]";
 function Pick({ value, onChange, items, disabled, className }: { value: string; onChange: (v: string) => void; items: [string, string][]; disabled?: boolean; className?: string }) {
@@ -42,6 +42,24 @@ function Pick({ value, onChange, items, disabled, className }: { value: string; 
       <SelectContent>{items.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
     </Select>
   );
+}
+function Avatar({ src, name, className }: { src?: string | null | undefined; name: string; className: string }) {
+  return src ? <img src={src} alt={name} className={`${className} shrink-0 object-cover`} />
+    : <span className={`${className} grid shrink-0 place-items-center bg-accent font-bold text-accent-foreground`}>{name[0] ?? "?"}</span>;
+}
+function readPhoto(file: File): Promise<string> {
+  // Downscale to keep uploads small; output JPEG.
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 512, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("bad image"));
+    img.src = URL.createObjectURL(file);
+  });
 }
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return <div className={`space-y-2 ${wide ? "sm:col-span-2" : ""}`}><Label className="text-[0.8rem] font-semibold text-foreground/75">{label}</Label>{children}</div>;
@@ -63,6 +81,7 @@ function EmployeesPage() {
   const list = useServerFn(listStaff);
   const create = useServerFn(createStaff);
   const update = useServerFn(updateStaff);
+  const savePhoto = useServerFn(setStaffPhoto);
   const reset = useServerFn(resetStaffPassword);
   const q = useQuery({ queryKey: ["staff"], queryFn: () => list({ data: { token: getSessionToken() ?? "" } }) });
   const [search, setSearch] = useState("");
@@ -82,7 +101,7 @@ function EmployeesPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["staff"] });
   const token = () => getSessionToken() ?? "";
 
-  const openEdit = (r: StaffAccount) => { setErr(""); setEdit({ id: r.employee_id, form: { ...blank(), full_name: r.full_name, phone: r.phone, birth_date: r.birth_date ?? "", gender: r.gender ?? "", role: r.role, start_date: r.start_date, active: r.active, username: r.username } }); };
+  const openEdit = (r: StaffAccount) => { setErr(""); setEdit({ id: r.employee_id, form: { ...blank(), full_name: r.full_name, phone: r.phone, birth_date: r.birth_date ?? "", gender: r.gender ?? "", role: r.role, start_date: r.start_date, active: r.active, username: r.username, photo: r.photo_url ?? null } }); };
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setEdit((e) => e && { ...e, form: { ...e.form, [k]: v } });
 
   const save = async () => {
@@ -98,9 +117,11 @@ function EmployeesPage() {
     try {
       if (edit.id === null) {
         const r = await create({ data: { token: token(), employee, password: f.password } });
-        toast.success(t("Қызметкер тіркелді")); void r;
+        if (f.photoChanged && f.photo) await savePhoto({ data: { token: token(), employee_id: r.employee_id, dataUrl: f.photo } }).catch(() => toast.error(t("Сурет жүктелмеді")));
+        toast.success(t("Қызметкер тіркелді"));
       } else {
         await update({ data: { token: token(), employee_id: edit.id, employee } });
+        if (f.photoChanged) await savePhoto({ data: { token: token(), employee_id: edit.id, dataUrl: f.photo } });
         toast.success(t("Сақталды"));
       }
       setEdit(null); refresh();
@@ -152,7 +173,7 @@ function EmployeesPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{rows.map((r) => (
           <article key={r.employee_id} className="flex flex-col rounded-3xl bg-card p-5 shadow-soft transition hover:-translate-y-0.5">
             <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-lg font-bold text-accent-foreground">{r.full_name[0]}</span>
+              <Avatar src={r.photo_url} name={r.full_name} className="h-12 w-12 rounded-2xl text-lg" />
               <div className="min-w-0 flex-1">
                 <button className="block max-w-full truncate text-left text-lg font-bold tracking-tight hover:underline" onClick={() => setView(r)}>{r.full_name}</button>
                 <p className="text-sm text-muted-foreground">{roleLabel(r.role)}</p>
@@ -175,7 +196,7 @@ function EmployeesPage() {
 
       <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>ID #{view ? displayId(view.employee_id) : ""}</DialogDescription></DialogHeader>
+          <DialogHeader>{view && <Avatar src={view.photo_url} name={view.full_name} className="mb-2 h-20 w-20 rounded-full text-2xl" />}<DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>ID #{view ? displayId(view.employee_id) : ""}</DialogDescription></DialogHeader>
           {view && <dl className="grid grid-cols-2 gap-3 text-sm">
             {[[t("Логин"), view.username], [t("Лауазым"), roleLabel(view.role)], [t("Телефон"), view.phone || "—"], [t("Туған күні"), view.birth_date ?? "—"],
               [t("Жасы"), view.birth_date ? String(ageFrom(view.birth_date)) : "—"], [t("Жынысы"), view.gender === "male" ? t("Ер") : view.gender === "female" ? t("Әйел") : "—"],
@@ -189,6 +210,21 @@ function EmployeesPage() {
         <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
           <DialogHeader><DialogTitle>{edit?.id === null ? t("Жаңа қызметкерді тіркеу") : t("Қызметкерді өңдеу")}</DialogTitle></DialogHeader>
           {f && <div className="space-y-5 pt-2">
+            <div className="flex items-center gap-4">
+              <Avatar src={f.photo} name={f.full_name || "?"} className="h-20 w-20 rounded-full text-2xl" />
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" className="h-10 rounded-xl" asChild>
+                  <label className="cursor-pointer"><Camera className="h-4 w-4" />{f.photo ? t("Суретті ауыстыру") : t("Сурет жүктеу")}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={async (e) => {
+                      const file = e.target.files?.[0]; e.target.value = "";
+                      if (!file) return;
+                      if (file.size > 10 * 1024 * 1024) return setErr(t("Сурет 5 МБ-тан аспауы керек"));
+                      try { const url = await readPhoto(file); setEdit((x) => x && { ...x, form: { ...x.form, photo: url, photoChanged: true } }); } catch { setErr(t("Тек JPG, PNG немесе WEBP суреттері")); }
+                    }} /></label>
+                </Button>
+                {f.photo && <Button type="button" variant="ghost" className="h-10 rounded-xl text-muted-foreground" onClick={() => setEdit((x) => x && { ...x, form: { ...x.form, photo: null, photoChanged: true } })}><Trash2 className="h-4 w-4" />{t("Суретті өшіру")}</Button>}
+              </div>
+            </div>
             <Group title={t("Жеке ақпарат")}>
               <Field wide label={`${t("Аты-жөні")} *`}><Input className={fieldCls} value={f.full_name} onChange={(e) => set("full_name", e.target.value)} maxLength={100} /></Field>
               <Field label={`${t("Телефон")} *`}><Input className={fieldCls} value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+7 700 000 00 00" maxLength={30} /></Field>

@@ -165,6 +165,7 @@ export type Database = {
           employee_id: number
           gender: string | null
           phone: string
+          photo_path: string | null
           role: string
           session_version: number
           start_date: string
@@ -179,6 +180,7 @@ export type Database = {
           employee_id: number
           gender?: string | null
           phone?: string
+          photo_path?: string | null
           role?: string
           session_version?: number
           start_date?: string
@@ -193,6 +195,7 @@ export type Database = {
           employee_id?: number
           gender?: string | null
           phone?: string
+          photo_path?: string | null
           role?: string
           session_version?: number
           start_date?: string

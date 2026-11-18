@@ -4,10 +4,11 @@ export type StaffRole = "admin" | "seller" | "executive";
 const MANAGER = (r: string) => r === "admin" || r === "executive";
 export type StaffAccount = {
   employee_id: number; full_name: string; username: string; role: StaffRole; active: boolean;
-  phone: string; birth_date: string | null; gender: "male" | "female" | null; start_date: string;
+  phone: string; birth_date: string | null; gender: "male" | "female" | null; start_date: string; photo_url?: string | null;
 };
 type Base = { full_name: string; phone: string; birth_date: string; gender: "male" | "female" | null; role: StaffRole; start_date: string; active: boolean; username: string };
 
+const PHOTO_BUCKET = "employee-photos";
 const USER_RE = /^[a-z0-9._-]{3,32}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const POSITION: Record<StaffRole, string> = { admin: "Администратор", seller: "Сатушы", executive: "Бизнестің бас басшысы" };
@@ -50,12 +51,18 @@ export const listStaff = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db } = await asAdmin(data.token);
     const [{ data: accs, error }, { data: emps }] = await Promise.all([
-      db.from("employee_accounts").select("employee_id, username, role, active, phone, birth_date, gender, start_date").order("employee_id"),
+      db.from("employee_accounts").select("employee_id, username, role, active, phone, birth_date, gender, start_date, photo_path").order("employee_id"),
       db.from("employees").select("employee_id, full_name"),
     ]);
     if (error) throw new Error(error.message);
     const names = new Map((emps ?? []).map((e: { employee_id: number; full_name: string }) => [e.employee_id, e.full_name]));
-    return (accs ?? []).map((a: Omit<StaffAccount, "full_name">) => ({ ...a, full_name: names.get(a.employee_id) ?? a.username })) as StaffAccount[];
+    const paths = (accs ?? []).map((a: { photo_path: string | null }) => a.photo_path).filter(Boolean) as string[];
+    const urls = new Map<string, string>();
+    if (paths.length) {
+      const { data: signed } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600);
+      for (const x of signed ?? []) if (x.path && x.signedUrl) urls.set(x.path, x.signedUrl);
+    }
+    return (accs ?? []).map(({ photo_path, ...a }: Omit<StaffAccount, "full_name"> & { photo_path: string | null }) => ({ ...a, photo_url: photo_path ? urls.get(photo_path) ?? null : null, full_name: names.get(a.employee_id) ?? a.username })) as StaffAccount[];
   });
 
 export const createStaff = createServerFn({ method: "POST" })
@@ -115,4 +122,41 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
     if (error) throw new Error("Құпиясөз өзгертілмеді");
     await db.from("employee_accounts").update({ session_version: acc.session_version + 1 }).eq("employee_id", data.employee_id);
     return { ok: true };
+  });
+
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const setStaffPhoto = createServerFn({ method: "POST" })
+  .validator((i: { token: string; employee_id: number; dataUrl: string | null }) => ({ token: String(i?.token ?? ""), employee_id: Number(i?.employee_id), dataUrl: i?.dataUrl == null ? null : String(i.dataUrl) }))
+  .handler(async ({ data }) => {
+    const { db } = await asAdmin(data.token);
+    const { data: acc } = await db.from("employee_accounts").select("photo_path").eq("employee_id", data.employee_id).maybeSingle();
+    if (!acc) throw new Error("Қызметкер табылмады");
+    let path: string | null = null;
+    if (data.dataUrl) {
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(data.dataUrl);
+      if (!m) throw new Error("Тек JPG, PNG немесе WEBP суреттері");
+      const bytes = Uint8Array.from(atob(m[2]!), (c) => c.charCodeAt(0));
+      if (bytes.length > 5 * 1024 * 1024) throw new Error("Сурет 5 МБ-тан аспауы керек");
+      path = `${data.employee_id}/${Date.now()}.${PHOTO_TYPES[m[1]!]}`;
+      const { error } = await db.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: m[1], upsert: false });
+      if (error) throw new Error("Сурет жүктелмеді");
+    }
+    const { error } = await db.from("employee_accounts").update({ photo_path: path }).eq("employee_id", data.employee_id);
+    if (error) throw new Error(error.message);
+    if (acc.photo_path) await db.storage.from(PHOTO_BUCKET).remove([acc.photo_path]);
+    return { ok: true };
+  });
+
+export const myPhoto = createServerFn({ method: "POST" })
+  .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .handler(async ({ data }) => {
+    const { verifyToken } = await import("./session-token.server");
+    const who = await verifyToken(data.token);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = supabaseAdmin as any;
+    const { data: acc } = await db.from("employee_accounts").select("photo_path").eq("employee_id", who.employee_id).maybeSingle();
+    if (!acc?.photo_path) return { url: null as string | null };
+    const { data: signed } = await db.storage.from(PHOTO_BUCKET).createSignedUrl(acc.photo_path, 3600);
+    return { url: (signed?.signedUrl ?? null) as string | null };
   });

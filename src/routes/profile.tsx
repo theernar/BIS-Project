@@ -15,6 +15,18 @@ import { monthLabel } from "@/components/crm/AdminOnly";
 import { almatyParts } from "@/lib/opening-logic";
 import { sellerMonths, sellerPerformance } from "@/lib/seller-performance";
 import { NotificationSettings } from "@/components/crm/NotificationSettings";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { myPhoto } from "@/lib/employees.functions";
+
+function MyAvatar({ name }: { name: string }) {
+  const session = useSession();
+  const fn = useServerFn(myPhoto);
+  const q = useQuery({ queryKey: ["my-photo", session?.employee_id], queryFn: () => fn({ data: { token: session?.token ?? "" } }), enabled: !!session?.token, staleTime: 30 * 60 * 1000 });
+  return q.data?.url
+    ? <img src={q.data.url} alt={name} className="h-16 w-16 shrink-0 rounded-full object-cover" />
+    : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{name[0]}</span>;
+}
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -67,7 +79,7 @@ function SellerProfile() {
         </Select>
       } />
       <section className="mb-6 flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{session.full_name[0]}</span>
+        <MyAvatar name={session.full_name} />
         <div className="min-w-0"><p className="truncate text-xl font-extrabold">{session.full_name}</p><p className="break-words text-sm text-muted-foreground">{monthLabel(month)}</p></div>
       </section>
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -133,7 +145,7 @@ function AdminProfile() {
     <div>
       <PageHeader title={t("Менің аккаунтым")} />
       <section className="mb-6 flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{(emp?.full_name ?? session.full_name)[0]}</span>
+        <MyAvatar name={emp?.full_name ?? session.full_name} />
         <div className="min-w-0">
           <p className="truncate text-xl font-extrabold">{emp?.full_name ?? session.full_name}</p>
           <p className="break-words text-sm text-muted-foreground">{emp?.position ?? t("Сатушы")} · {emp?.email}</p>
