@@ -15,17 +15,10 @@ import { monthLabel } from "@/components/crm/AdminOnly";
 import { almatyParts } from "@/lib/opening-logic";
 import { sellerMonths, sellerPerformance } from "@/lib/seller-performance";
 import { NotificationSettings } from "@/components/crm/NotificationSettings";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { myPhoto } from "@/lib/employees.functions";
+import { MyPhoto } from "@/components/crm/MyPhoto";
 
 function MyAvatar({ name }: { name: string }) {
-  const session = useSession();
-  const fn = useServerFn(myPhoto);
-  const q = useQuery({ queryKey: ["my-photo", session?.employee_id], queryFn: () => fn({ data: { token: session?.token ?? "" } }), enabled: !!session?.token, staleTime: 30 * 60 * 1000 });
-  return q.data?.url
-    ? <img src={q.data.url} alt={name} className="h-16 w-16 shrink-0 rounded-full object-cover" />
-    : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{name[0]}</span>;
+  return <MyPhoto name={name} className="h-20 w-20 text-3xl ring-4 ring-background shadow-soft" />;
 }
 
 export const Route = createFileRoute("/profile")({

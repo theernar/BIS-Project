@@ -171,7 +171,7 @@ function EmployeesPage() {
       {q.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : q.error ? <p className="text-destructive">{msg(q.error)}</p> : (
         rows.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">{t("Ешнәрсе табылмады")}</p> :
         <div className="flex flex-col gap-3">{rows.map((r) => (
-          <article key={r.employee_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 rounded-[22px] border border-border/70 bg-card px-4 py-4 shadow-soft transition hover:shadow-md sm:px-6 lg:grid-cols-[minmax(14rem,1.4fr)_5rem_minmax(9rem,1fr)_minmax(10rem,1fr)_auto_auto] lg:gap-x-6">
+          <article key={r.employee_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 rounded-[22px] border border-border/70 bg-card px-4 py-4 shadow-soft transition hover:shadow-md sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_4.5rem_minmax(0,1fr)_minmax(0,1.15fr)_8.5rem_9.5rem] lg:gap-x-6 lg:px-7 lg:py-5">
             <div className="flex min-w-0 items-center gap-4 lg:border-r lg:border-border/70 lg:pr-6">
               <Avatar src={r.photo_url} name={r.full_name} className="h-14 w-14 rounded-full text-xl sm:h-16 sm:w-16" />
               <div className="min-w-0">
@@ -179,7 +179,7 @@ function EmployeesPage() {
                 <p className="mt-0.5 truncate text-[14px] text-muted-foreground">{roleLabel(r.role)}</p>
               </div>
             </div>
-            <span className={`shrink-0 justify-self-end rounded-full px-3 py-1.5 text-[13px] font-semibold lg:order-5 ${r.active ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}`}>
+            <span className={`shrink-0 justify-self-end rounded-full px-3 py-1.5 text-[13px] font-semibold lg:order-5 lg:justify-self-start ${r.active ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}`}>
               <span className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${r.active ? "bg-success-foreground/70" : "bg-muted-foreground"}`} />{r.active ? t("Белсенді") : t("Белсенді емес")}
             </span>
             <dl className="col-span-2 grid grid-cols-3 gap-3 lg:contents">
@@ -195,6 +195,7 @@ function EmployeesPage() {
               <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
               {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
+              {r.employee_id === me?.employee_id && <span aria-hidden className="hidden h-10 w-10 lg:block" />}
             </div>
           </article>))}
         </div>

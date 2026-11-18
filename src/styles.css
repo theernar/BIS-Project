@@ -215,9 +215,11 @@
 
 @utility login-backdrop {
   background:
-    radial-gradient(40% 40% at 8% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
-    radial-gradient(35% 35% at 100% 100%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%),
-    var(--login-page);
+    radial-gradient(55% 60% at 0% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
+    radial-gradient(50% 55% at 100% 100%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 72%),
+    radial-gradient(40% 45% at 85% 10%, color-mix(in oklab, var(--accent) 60%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in oklab, var(--login-page) 92%, white) 0%, var(--login-page) 45%, color-mix(in oklab, var(--login-page) 88%, var(--primary)) 100%);
+  background-attachment: fixed;
 }
 @layer base {
   body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }

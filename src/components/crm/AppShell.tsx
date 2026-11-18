@@ -1,3 +1,4 @@
+import { MyPhoto } from "@/components/crm/MyPhoto";
 import { t, useLanguage } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -31,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[1fr_auto_1fr]">
           <Link to="/dashboard" className="flex shrink-0 items-center gap-2 font-bold">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Boxes className="h-4 w-4" />
@@ -45,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 justify-self-end">
             <Select value={language} onValueChange={(value) => {
               if ((value === "kk" || value === "en" || value === "ru") && session?.token) {
                 void selectLanguage(value, session.token, session.seller_id).catch(() => toast.error(t("Тілді сақтау мүмкін болмады. Қайталап көріңіз.")));
@@ -54,8 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SelectTrigger aria-label={t("Тіл")} className="h-9 w-24 shrink-0 text-xs sm:w-28"><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(LANGUAGES).map(([key, label]) => <SelectItem key={key} value={key}>{t(label)}</SelectItem>)}</SelectContent>
             </Select>
-            <Link to="/profile" title={t("Менің аккаунтым")} className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground" activeProps={{ className: "ring-2 ring-primary" }}>
-              {session?.full_name?.[0] ?? "S"}
+            <Link to="/profile" title={t("Менің аккаунтым")} className="shrink-0 rounded-full" activeProps={{ className: "ring-2 ring-primary" }}>
+              <MyPhoto name={session?.full_name ?? "S"} className="h-9 w-9 text-sm" />
             </Link>
             <Button variant="outline" size="icon" onClick={() => setSession(null)} title={t("Шығу")} aria-label={t("Шығу")} className="shrink-0 rounded-full">
               <LogOut className="h-4 w-4" />
