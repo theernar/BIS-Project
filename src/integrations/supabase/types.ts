@@ -32,6 +32,71 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_push_deliveries: {
+        Row: {
+          device_token: string
+          error: string | null
+          opening_id: string
+          status: string
+        }
+        Insert: {
+          device_token: string
+          error?: string | null
+          opening_id: string
+          status?: string
+        }
+        Update: {
+          device_token?: string
+          error?: string | null
+          opening_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_push_deliveries_device_token_fkey"
+            columns: ["device_token"]
+            isOneToOne: false
+            referencedRelation: "push_devices"
+            referencedColumns: ["device_token"]
+          },
+          {
+            foreignKeyName: "cash_push_deliveries_opening_id_fkey"
+            columns: ["opening_id"]
+            isOneToOne: false
+            referencedRelation: "cash_push_events"
+            referencedColumns: ["opening_id"]
+          },
+        ]
+      }
+      cash_push_events: {
+        Row: {
+          body: string | null
+          created_at: string
+          opening_id: string
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          opening_id: string
+          title?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          opening_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_push_events_opening_id_fkey"
+            columns: ["opening_id"]
+            isOneToOne: true
+            referencedRelation: "store_openings"
+            referencedColumns: ["opening_id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           city: string
@@ -279,6 +344,27 @@ export type Database = {
         }
         Relationships: []
       }
+      push_devices: {
+        Row: {
+          device_token: string
+          enabled: boolean
+          seller_id: string
+          updated_at: string
+        }
+        Insert: {
+          device_token: string
+          enabled?: boolean
+          seller_id: string
+          updated_at?: string
+        }
+        Update: {
+          device_token?: string
+          enabled?: boolean
+          seller_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       stock_movements: {
         Row: {
           created_at: string
@@ -374,7 +460,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      close_cash_for_push: {
+        Args: {
+          p_closed_at: string
+          p_employee_id: number
+          p_notify: boolean
+          p_opening_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       order_status: "New" | "Processing" | "Paid" | "Cancelled" | "Refunded"

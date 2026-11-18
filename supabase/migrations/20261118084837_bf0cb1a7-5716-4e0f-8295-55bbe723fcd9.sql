@@ -1,0 +1,12 @@
+CREATE TABLE public.push_devices (device_token text PRIMARY KEY, seller_id text NOT NULL, enabled boolean NOT NULL DEFAULT true, updated_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.push_devices TO service_role;
+ALTER TABLE public.push_devices ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.cash_push_events (opening_id text PRIMARY KEY REFERENCES public.store_openings(opening_id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), title text NOT NULL DEFAULT 'Касса жабылды', body text);
+GRANT ALL ON public.cash_push_events TO service_role;
+ALTER TABLE public.cash_push_events ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.cash_push_deliveries (opening_id text REFERENCES public.cash_push_events(opening_id) ON DELETE CASCADE, device_token text REFERENCES public.push_devices(device_token) ON DELETE CASCADE, status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sending','sent','failed')), error text, PRIMARY KEY (opening_id, device_token));
+GRANT ALL ON public.cash_push_deliveries TO service_role;
+ALTER TABLE public.cash_push_deliveries ENABLE ROW LEVEL SECURITY;
+CREATE OR REPLACE FUNCTION public.close_cash_for_push(p_opening_id text, p_employee_id integer, p_closed_at timestamptz, p_notify boolean) RETURNS boolean LANGUAGE plpgsql SET search_path = public AS $$ DECLARE changed integer; BEGIN UPDATE public.store_openings SET closed_at = p_closed_at, close_time = to_char(p_closed_at AT TIME ZONE 'Asia/Almaty', 'HH24:MI:SS') WHERE opening_id = p_opening_id AND employee_id = p_employee_id AND closed_at IS NULL; GET DIAGNOSTICS changed = ROW_COUNT; IF changed > 0 AND p_notify THEN INSERT INTO public.cash_push_events(opening_id) VALUES (p_opening_id) ON CONFLICT DO NOTHING; INSERT INTO public.cash_push_deliveries(opening_id, device_token) SELECT p_opening_id, device_token FROM public.push_devices WHERE enabled ON CONFLICT DO NOTHING; END IF; RETURN changed > 0; END $$;
+REVOKE ALL ON FUNCTION public.close_cash_for_push(text,integer,timestamptz,boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.close_cash_for_push(text,integer,timestamptz,boolean) TO service_role;
