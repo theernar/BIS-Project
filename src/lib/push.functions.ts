@@ -31,8 +31,22 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
   const { verifyToken } = await import('./session-token.server');
   const who = await verifyToken(data.token);
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-  const { data: opening, error: readError } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).single();
-  if (readError || !opening) throw new Error('Касса табылмады. Жүйеге қайта кіріңіз');
+  let { data: opening } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).maybeSingle();
+  if (!opening) {
+    // The opening may never have reached the database (e.g. opened on an older version or a failed save).
+    // The id is "<employee_id>-<opened ms>", so restore it for this employee before closing.
+    const [emp, ms] = data.openingId.split('-');
+    const openedAt = new Date(Number(ms));
+    if (Number(emp) !== who.employee_id || !Number.isFinite(openedAt.getTime()) || openedAt.getTime() > Date.now()) throw new Error('Касса табылмады. Жүйеге қайта кіріңіз');
+    const { almatyParts } = await import('./opening-logic');
+    const { date, time } = almatyParts(openedAt);
+    const { data: emps } = await db.from('employees').select('full_name').eq('employee_id', who.employee_id).maybeSingle();
+    const full_name = emps?.full_name ?? (who.role === 'admin' ? 'Администратор' : who.seller_id);
+    const { error: insError } = await db.from('store_openings').upsert({ opening_id: data.openingId, employee_id: who.employee_id, full_name, date, time, opened_at: openedAt.toISOString() }, { onConflict: 'opening_id', ignoreDuplicates: true });
+    if (insError) throw new Error(insError.message);
+    ({ data: opening } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).maybeSingle());
+    if (!opening) throw new Error('Касса табылмады. Жүйеге қайта кіріңіз');
+  }
   const now = new Date();
   const { error } = await db.rpc('close_cash_for_push', { p_opening_id: data.openingId, p_employee_id: who.employee_id, p_closed_at: now.toISOString(), p_notify: who.role === 'seller' });
   if (error) throw new Error(error.message);
