@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, Camera, Hash, Phone, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
+import { Briefcase, CalendarDays, Camera, Hash, Phone, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
 import { AdminOnly } from "@/components/crm/AdminOnly";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,7 +183,7 @@ function EmployeesPage() {
               <span className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${r.active ? "bg-success-foreground/70" : "bg-muted-foreground"}`} />{r.active ? t("Белсенді") : t("Белсенді емес")}
             </span>
             <dl className="col-span-2 grid grid-cols-3 gap-3 lg:contents">
-              {[[Hash, "ID", `#${displayId(r.employee_id)}`], [Phone, t("Телефон"), r.phone || "—"], [CalendarDays, t("Жұмысқа кірген күні"), r.start_date]].map(([Icon, label, value], i) => {
+              {[[Briefcase, t("Лауазым"), roleLabel(r.role)], [Phone, t("Телефон"), r.phone || "—"], [CalendarDays, t("Жұмысқа кірген күні"), r.start_date]].map(([Icon, label, value], i) => {
                 const I = Icon as typeof Hash;
                 return <div key={i} className={`min-w-0 ${["lg:order-2", "lg:order-3", "lg:order-4"][i]} ${i === 1 ? "lg:border-r lg:border-border/70 lg:pr-6" : ""}`}>
                   <dt className="flex items-center gap-1.5 truncate text-[13px] text-muted-foreground"><I className="h-3.5 w-3.5 shrink-0" />{label as string}</dt>
@@ -203,7 +203,7 @@ function EmployeesPage() {
 
       <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent>
-          <DialogHeader>{view && <Avatar src={view.photo_url} name={view.full_name} className="mb-2 h-20 w-20 rounded-full text-2xl" />}<DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>ID #{view ? displayId(view.employee_id) : ""}</DialogDescription></DialogHeader>
+          <DialogHeader>{view && <Avatar src={view.photo_url} name={view.full_name} className="mb-2 h-20 w-20 rounded-full text-2xl" />}<DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>{view ? roleLabel(view.role) : ""}</DialogDescription></DialogHeader>
           {view && <dl className="grid grid-cols-2 gap-3 text-sm">
             {[[t("Логин"), view.username], [t("Лауазым"), roleLabel(view.role)], [t("Телефон"), view.phone || "—"], [t("Туған күні"), view.birth_date ?? "—"],
               [t("Жасы"), view.birth_date ? String(ageFrom(view.birth_date)) : "—"], [t("Жынысы"), view.gender === "male" ? t("Ер") : view.gender === "female" ? t("Әйел") : "—"],

@@ -1,4 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { useServerFn } from "@tanstack/react-start";
+import { askAza, type AiMsg } from "@/lib/ai.functions";
+import { getSessionToken } from "@/lib/session";
+import { Loader2 } from "lucide-react";
 import { BarChart3, Boxes, Lightbulb, Maximize2, Minimize2, Send, Wallet, X, EyeOff, ChevronLeft } from "lucide-react";
 import { t, useLanguage } from "@/lib/i18n";
 import robot from "@/assets/aza-ai-robot.png";
@@ -19,6 +24,22 @@ export function AiLauncher() {
   const [big, setBig] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState("");
+  const [msgs, setMsgs] = useState<AiMsg[]>([]);
+  const [busy, setBusy] = useState(false);
+  const ask = useServerFn(askAza);
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
+  const send = async (q: string) => {
+    const v = q.trim(); if (!v || busy) return;
+    const next = [...msgs, { role: "user" as const, content: v }];
+    setMsgs(next); setText(""); setBusy(true);
+    try {
+      const r = await ask({ data: { token: getSessionToken() ?? "", messages: next } });
+      setMsgs([...next, { role: "assistant", content: r.text }]);
+    } catch (e) {
+      setMsgs([...next, { role: "assistant", content: "⚠️ " + (e instanceof Error ? e.message : t("Қате орын алды")) }]);
+    } finally { setBusy(false); }
+  };
   useEffect(() => { setHidden(localStorage.getItem(KEY) === "1"); }, []);
   const hide = (v: boolean) => { setHidden(v); setOpen(false); localStorage.setItem(KEY, v ? "1" : "0"); };
 
@@ -63,17 +84,24 @@ export function AiLauncher() {
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             {SUGGESTIONS.map(({ icon: I, label }) => (
-              <button key={label} onClick={() => setText(t(label))}
+              <button key={label} onClick={() => send(t(label))}
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:border-login-brand hover:bg-login-brand/15">
                 <I className="h-4 w-4" />{t(label)}
               </button>
             ))}
           </div>
+          <div className="mt-5 flex flex-col gap-3">
+            {msgs.map((m, i) => m.role === "user"
+              ? <div key={i} className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-login-brand px-3.5 py-2 text-sm text-login-brand-foreground">{m.content}</div>
+              : <div key={i} className="prose prose-sm max-w-none text-sm text-foreground [&_p]:my-1.5 [&_table]:text-xs"><ReactMarkdown>{m.content}</ReactMarkdown></div>)}
+            {busy && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("Aza AI ойланып жатыр...")}</div>}
+            <div ref={endRef} />
+          </div>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); setText(""); }} className="flex items-center gap-2 border-t border-border p-3">
+        <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="flex items-center gap-2 border-t border-border p-3">
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Сұрағыңызды жазыңыз...")}
             className="h-11 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm outline-none focus:border-login-brand" />
-          <button type="submit" aria-label={t("Жіберу")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-login-brand text-login-brand-foreground transition-transform hover:scale-105">
+          <button type="submit" disabled={busy || !text.trim()} aria-label={t("Жіберу")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-login-brand text-login-brand-foreground transition-transform hover:scale-105 disabled:opacity-50">
             <Send className="h-4 w-4" />
           </button>
         </form>
