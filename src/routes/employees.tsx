@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getSessionToken, useSession } from "@/lib/session";
 import { createStaff, listStaff, resetStaffPassword, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
@@ -32,7 +33,27 @@ export const Route = createFileRoute("/employees")({
 type Form = { full_name: string; phone: string; birth_date: string; gender: "male" | "female" | ""; role: StaffRole; start_date: string; active: boolean; username: string; password: string; confirm: string };
 const today = () => new Date().toISOString().slice(0, 10);
 const blank = (): Form => ({ full_name: "", phone: "", birth_date: "", gender: "", role: "seller", start_date: today(), active: true, username: "", password: "", confirm: "" });
-const sel = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+const fieldCls = "h-11 rounded-xl";
+const brandBtn = "h-10 rounded-xl bg-accent px-4 font-semibold text-accent-foreground shadow-glow transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:brightness-95 active:translate-y-0 active:scale-[0.98]";
+function Pick({ value, onChange, items, disabled, className }: { value: string; onChange: (v: string) => void; items: [string, string][]; disabled?: boolean; className?: string }) {
+  return (
+    <Select value={value} onValueChange={onChange} disabled={!!disabled}>
+      <SelectTrigger className={className}><SelectValue /></SelectTrigger>
+      <SelectContent>{items.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
+function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return <div className={`space-y-2 ${wide ? "sm:col-span-2" : ""}`}><Label className="text-[0.8rem] font-semibold text-foreground/75">{label}</Label>{children}</div>;
+}
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-border bg-background/60 p-5">
+      <h3 className="mb-4 text-sm font-bold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
 const msg = (e: unknown) => (e instanceof Error ? t(e.message) : t("қате"));
 
 function EmployeesPage() {
@@ -107,25 +128,21 @@ function EmployeesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("Қызметкерлер")}</h1>
-          <p className="text-sm text-muted-foreground">{rows.length} / {q.data?.length ?? 0}</p>
-        </div>
-        <Button onClick={() => { setErr(""); setShowPw(false); setEdit({ id: null, form: blank() }); }}><Plus className="h-4 w-4" />{t("Жаңа қызметкерді тіркеу")}</Button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{t("Қызметкерлер")}</h1>
+        <p className="text-sm text-muted-foreground">{rows.length} / {q.data?.length ?? 0}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[14rem] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Іздеу")} className="pl-9" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Іздеу")} className="h-10 rounded-xl pl-9" />
         </div>
-        <select value={roleF} onChange={(e) => setRoleF(e.target.value as never)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-          <option value="">{t("Барлық лауазым")}</option><option value="admin">{t("Администратор")}</option><option value="seller">{t("Сатушы")}</option>
-        </select>
-        <select value={statusF} onChange={(e) => setStatusF(e.target.value as never)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-          <option value="">{t("Барлық күй")}</option><option value="on">{t("Белсенді")}</option><option value="off">{t("Белсенді емес")}</option>
-        </select>
+        <Pick className="h-10 w-auto min-w-[9.5rem] text-[0.8rem]" value={roleF || "all"} onChange={(v) => setRoleF(v === "all" ? "" : (v as StaffRole))}
+          items={[["all", t("Барлық лауазым")], ["admin", t("Администратор")], ["seller", t("Сатушы")]]} />
+        <Pick className="h-10 w-auto min-w-[8.5rem] text-[0.8rem]" value={statusF || "all"} onChange={(v) => setStatusF(v === "all" ? "" : (v as "on" | "off"))}
+          items={[["all", t("Барлық күй")], ["on", t("Белсенді")], ["off", t("Белсенді емес")]]} />
+        <Button className={brandBtn} onClick={() => { setErr(""); setShowPw(false); setEdit({ id: null, form: blank() }); }}><Plus className="h-4 w-4" />{t("Жаңа қызметкерді тіркеу")}</Button>
       </div>
 
       {q.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : q.error ? <p className="text-destructive">{msg(q.error)}</p> : (
@@ -166,36 +183,33 @@ function EmployeesPage() {
       </Dialog>
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-8">
           <DialogHeader><DialogTitle>{edit?.id === null ? t("Жаңа қызметкерді тіркеу") : t("Қызметкерді өңдеу")}</DialogTitle></DialogHeader>
-          {f && <div className="space-y-5">
-            <section className="grid gap-3 sm:grid-cols-2">
-              <h3 className="font-semibold sm:col-span-2">{t("Жеке ақпарат")}</h3>
-              <div className="sm:col-span-2"><Label>{t("Аты-жөні")} *</Label><Input value={f.full_name} onChange={(e) => set("full_name", e.target.value)} maxLength={100} /></div>
-              <div><Label>{t("Телефон")} *</Label><Input value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+7 700 000 00 00" maxLength={30} /></div>
-              <div><Label>{t("Жынысы")}</Label><select className={sel} value={f.gender} onChange={(e) => set("gender", e.target.value as never)}><option value="">—</option><option value="male">{t("Ер")}</option><option value="female">{t("Әйел")}</option></select></div>
-              <div><Label>{t("Туған күні")} *</Label><Input type="date" max={today()} value={f.birth_date} onChange={(e) => set("birth_date", e.target.value)} /></div>
-              <div><Label>{t("Жасы")}</Label><Input readOnly value={f.birth_date ? ageFrom(f.birth_date) : ""} className="bg-muted" /></div>
-            </section>
-            <section className="grid gap-3 sm:grid-cols-2">
-              <h3 className="font-semibold sm:col-span-2">{t("Жұмыс ақпараты")}</h3>
-              <div><Label>{t("Қызметкер ID")}</Label><Input readOnly value={edit?.id === null ? t("Автоматты түрде беріледі") : `#${edit?.id}`} className="bg-muted" /></div>
-              <div><Label>{t("Лауазым")}</Label><select className={sel} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(e) => set("role", e.target.value as StaffRole)}><option value="seller">{t("Сатушы")}</option><option value="admin">{t("Администратор")}</option></select></div>
-              <div><Label>{t("Жұмысқа кірген күні")}</Label><Input type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></div>
-              <div><Label>{t("Күйі")}</Label><select className={sel} value={f.active ? "on" : "off"} disabled={edit?.id === me?.employee_id} onChange={(e) => set("active", e.target.value === "on")}><option value="on">{t("Белсенді")}</option><option value="off">{t("Белсенді емес")}</option></select></div>
-            </section>
-            <section className="grid gap-3 sm:grid-cols-2">
-              <h3 className="font-semibold sm:col-span-2">{t("Кіру деректері")}</h3>
-              <div className="sm:col-span-2"><Label>{t("Логин")} *</Label><Input value={f.username} autoCapitalize="none" onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="aigerim" maxLength={32} /></div>
+          {f && <div className="space-y-5 pt-2">
+            <Group title={t("Жеке ақпарат")}>
+              <Field wide label={`${t("Аты-жөні")} *`}><Input className={fieldCls} value={f.full_name} onChange={(e) => set("full_name", e.target.value)} maxLength={100} /></Field>
+              <Field label={`${t("Телефон")} *`}><Input className={fieldCls} value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+7 700 000 00 00" maxLength={30} /></Field>
+              <Field label={t("Жынысы")}><Pick className={fieldCls} value={f.gender || "none"} onChange={(v) => set("gender", (v === "none" ? "" : v) as Form["gender"])} items={[["none", "—"], ["male", t("Ер")], ["female", t("Әйел")]]} /></Field>
+              <Field label={`${t("Туған күні")} *`}><Input className={fieldCls} type="date" max={today()} value={f.birth_date} onChange={(e) => set("birth_date", e.target.value)} /></Field>
+              <Field label={t("Жасы")}><Input readOnly value={f.birth_date ? ageFrom(f.birth_date) : ""} className={`${fieldCls} bg-muted`} /></Field>
+            </Group>
+            <Group title={t("Жұмыс ақпараты")}>
+              <Field label={t("Қызметкер ID")}><Input readOnly value={edit?.id === null ? t("Автоматты түрде беріледі") : `#${edit?.id}`} className={`${fieldCls} bg-muted`} /></Field>
+              <Field label={t("Лауазым")}><Pick className={fieldCls} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(v) => set("role", v as StaffRole)} items={[["seller", t("Сатушы")], ["admin", t("Администратор")]]} /></Field>
+              <Field label={t("Жұмысқа кірген күні")}><Input className={fieldCls} type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></Field>
+              <Field label={t("Күйі")}><Pick className={fieldCls} value={f.active ? "on" : "off"} disabled={edit?.id === me?.employee_id} onChange={(v) => set("active", v === "on")} items={[["on", t("Белсенді")], ["off", t("Белсенді емес")]]} /></Field>
+            </Group>
+            <Group title={t("Кіру деректері")}>
+              <Field wide label={`${t("Логин")} *`}><Input className={fieldCls} value={f.username} autoCapitalize="none" onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="aigerim" maxLength={32} /></Field>
               {edit?.id === null && <>
-                <div><Label>{t("Құпиясөз")} *</Label><div className="relative"><Input type={showPw ? "text" : "password"} value={f.password} onChange={(e) => set("password", e.target.value)} autoComplete="new-password" className="pr-10" />
-                  <button type="button" onClick={() => setShowPw((s) => !s)} aria-label={t("Құпиясөзді көрсету")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
-                <div><Label>{t("Құпиясөзді растау")} *</Label><Input type={showPw ? "text" : "password"} value={f.confirm} onChange={(e) => set("confirm", e.target.value)} autoComplete="new-password" /></div>
+                <Field label={`${t("Құпиясөз")} *`}><div className="relative"><Input type={showPw ? "text" : "password"} value={f.password} onChange={(e) => set("password", e.target.value)} autoComplete="new-password" className={`${fieldCls} pr-10`} />
+                  <button type="button" onClick={() => setShowPw((s) => !s)} aria-label={t("Құпиясөзді көрсету")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></Field>
+                <Field label={`${t("Құпиясөзді растау")} *`}><Input className={fieldCls} type={showPw ? "text" : "password"} value={f.confirm} onChange={(e) => set("confirm", e.target.value)} autoComplete="new-password" /></Field>
               </>}
-            </section>
+            </Group>
             {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
           </div>}
-          <DialogFooter><Button onClick={save} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{edit?.id === null ? t("Қызметкерді тіркеу") : t("Сақтау")}</Button></DialogFooter>
+          <DialogFooter className="pt-2"><Button className={brandBtn} onClick={save} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{edit?.id === null ? t("Қызметкерді тіркеу") : t("Сақтау")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
