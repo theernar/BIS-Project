@@ -13,7 +13,7 @@ export const registerPushDevice = createServerFn({ method: 'POST' }).inputValida
     const { error } = await db.from('push_devices').delete().eq('device_token', data.deviceToken).eq('seller_id', who.seller_id);
     if (error) throw new Error(error.message);
   } else {
-    const { error } = await db.from('push_devices').upsert({ device_token: data.deviceToken, seller_id: who.seller_id, enabled: true, updated_at: new Date().toISOString() });
+    const { error } = await db.from('push_devices').upsert({ device_token: data.deviceToken, seller_id: who.seller_id, role: who.role, enabled: true, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
   }
   return { ok: true };
@@ -100,4 +100,70 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
     }
   }));
   return { closed: true, notification: failed ? 'failed' : deliveries?.length ? 'sent' : 'no-devices' };
+});
+
+type Who = { employee_id: number; role: string };
+async function sendToRoles(db: any, key: string, roles: string[], title: string, body: string) {
+  // Dedupe: the event key is recorded once; repeated calls send nothing.
+  const { data: ins, error } = await db.from('push_events').insert({ event_key: key, title, body }).select('event_key');
+  if (error) { if (error.code === '23505') return 'duplicate'; throw new Error(error.message); }
+  if (!ins?.length) return 'duplicate';
+  const apiKey = process.env['LOVABLE_API_KEY'];
+  const connectionKey = process.env['FIREBASE_MESSAGING_API_KEY'];
+  if (!apiKey || !connectionKey) return 'not-configured';
+  const { data: devices } = await db.from('push_devices').select('device_token').eq('enabled', true).in('role', roles);
+  await Promise.all((devices ?? []).map(async (d: { device_token: string }) => {
+    try {
+      const res = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
+        method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: d.device_token, data: { title, body, path: '/dashboard', tag: key }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
+      });
+      if (!res.ok) {
+        const detail = await res.text();
+        console.error(`Firebase push failed [${res.status}]: ${detail}`);
+        if ((res.status === 404 && detail.includes('UNREGISTERED')) || (res.status === 400 && detail.includes('INVALID_ARGUMENT'))) await db.from('push_devices').delete().eq('device_token', d.device_token);
+      }
+    } catch (e) { console.error('Push delivery failed', e); }
+  }));
+  return 'sent';
+}
+const MANAGERS = ['admin', 'executive'];
+const fmt = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(n);
+async function checkLowStock(db: any) {
+  const { data: products } = await db.from('products').select('product_id,name,stock_qty');
+  const { data: alerts } = await db.from('low_stock_alerts').select('product_id');
+  const flagged = new Set((alerts ?? []).map((a: { product_id: number }) => a.product_id));
+  for (const p of products ?? []) {
+    if (p.stock_qty >= 10 && flagged.has(p.product_id)) await db.from('low_stock_alerts').delete().eq('product_id', p.product_id);
+    if (p.stock_qty < 10 && !flagged.has(p.product_id)) {
+      const { data: ins } = await db.from('low_stock_alerts').upsert({ product_id: p.product_id }, { onConflict: 'product_id', ignoreDuplicates: true }).select('product_id');
+      if (ins?.length) await sendToRoles(db, `low:${p.product_id}:${Date.now()}`, ['admin', 'executive', 'seller'], 'Тауар қоры азайды', `${p.name} тауарының қоймада қалған саны: ${p.stock_qty} дана. Тауар қорын толықтыру қажет.`);
+    }
+  }
+}
+export const notifyEvent = createServerFn({ method: 'POST' }).inputValidator(auth.extend({ kind: z.enum(['open', 'sale', 'stock']), openingId: z.string().max(200).optional() })).handler(async ({ data }) => {
+  const { verifyToken } = await import('./session-token.server');
+  const who: Who = await verifyToken(data.token);
+  const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+  if (data.kind === 'open' && data.openingId) {
+    const { data: o } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).maybeSingle();
+    if (!o) return { status: 'not-found' };
+    await sendToRoles(db, `open:${o.opening_id}`, MANAGERS, 'Касса ашылды', `${o.full_name} кассаны сағат ${String(o.time).slice(0, 5)} ашты.`);
+  }
+  if (data.kind === 'sale') {
+    const { data: order } = await db.from('orders').select('*').eq('employee_id', who.employee_id).eq('status', 'Paid').order('order_id', { ascending: false }).limit(1).maybeSingle();
+    if (order) {
+      const { data: items } = await db.from('order_items').select('product_id,quantity,unit_price').eq('order_id', order.order_id);
+      const ids = (items ?? []).map(i => i.product_id);
+      const { data: prods } = ids.length ? await db.from('products').select('product_id,name').in('product_id', ids) : { data: [] };
+      const { data: today } = await db.from('orders').select('order_id').eq('status', 'Paid').eq('order_date', order.order_date);
+      const todayIds = (today ?? []).map(o => o.order_id);
+      const { data: todayItems } = todayIds.length ? await db.from('order_items').select('quantity,unit_price').in('order_id', todayIds) : { data: [] };
+      const daily = (todayItems ?? []).reduce((s, i) => s + Number(i.quantity) * Number(i.unit_price), 0);
+      const lines = (items ?? []).map(i => `Тауар: ${prods?.find(p => p.product_id === i.product_id)?.name ?? '—'}\nСатылған саны: ${i.quantity} дана`).join('\n');
+      await sendToRoles(db, `sale:${order.order_id}`, MANAGERS, 'Жаңа сатылым', `${lines}\nБүгінгі жалпы сатылым: ${fmt(daily)} ₸`);
+    }
+  }
+  await checkLowStock(db);
+  return { status: 'ok' };
 });

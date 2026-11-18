@@ -2,7 +2,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { closeCashRegister } from "@/lib/push.functions";
+import { closeCashRegister, notifyEvent } from "@/lib/push.functions";
 import { Ban, CheckCircle2, Eye, LockKeyhole, Pencil, Search, Store, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/crm/AppShell";
@@ -60,6 +60,13 @@ function SalesPage() {
   const session = useSession();
   const [cash, setCash] = useState<CashSession | null>(null);
   const closeFn = useServerFn(closeCashRegister);
+  const notifyFn = useServerFn(notifyEvent);
+  // Notify only after pending saves reached the database.
+  const notify = (kind: "open" | "sale", openingId?: string) => {
+    const token = session?.token;
+    if (!token) return;
+    void waitForSaves().then(() => notifyFn({ data: { token, kind, openingId } })).catch(() => {});
+  };
   useEffect(() => {
     const stored = loadSession();
     if (stored?.sellerName === session?.full_name) setCash(stored);
@@ -79,6 +86,7 @@ function SalesPage() {
       /* ignore */
     }
     setCash(s);
+    notify("open", openingId);
   };
   const closeRegister = async () => {
     if (!cash || !session?.token) throw new Error(t("Касса табылмады. Жүйеге қайта кіріңіз"));
@@ -207,6 +215,13 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
     return match?.employee_id ?? sessionEmployeeId ?? null;
   };
 
+  const registerSession = useSession();
+  const notifyFn = useServerFn(notifyEvent);
+  const notify = (kind: "sale") => {
+    const token = registerSession?.token;
+    if (!token) return;
+    void waitForSaves().then(() => notifyFn({ data: { token, kind } })).catch(() => {});
+  };
   const submit = () => {
     if (saving) return; // prevent duplicate transactions on double click
     const employee_id = editId
@@ -235,6 +250,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
       toast.error(err);
       return;
     }
+    if (!editId) notify("sale");
     toast.success(editId ? `#${editId}${t(" сату жаңартылды")}` : t("Сату сақталды"), { description: `${form.quantity} × ${product?.name} — ${money(total)}` });
     setEditId(null);
     setForm(empty());

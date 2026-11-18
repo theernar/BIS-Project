@@ -19,7 +19,7 @@ export function NotificationSettings() {
     const token = localStorage.getItem('aza-push-device');
     if (token && session?.token) void statusFn({ data: { token: session.token, deviceToken: token } }).then(r => setEnabled(r.enabled)).catch(() => setStatus('error'));
   }, [session?.token, statusFn]);
-  if (session?.role !== 'admin' && session?.role !== 'executive') return null;
+  if (!session) return null;
   const messages = {
     'not-configured': t('Firebase байланысында Include web push параметрін қосыңыз.'),
     unsupported: t('Бұл браузер хабарландыруларды қолдамайды. iPhone құрылғысында қолданбаны басты экранға қосып ашыңыз.'),

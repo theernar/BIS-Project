@@ -33,7 +33,7 @@ export const Route = createFileRoute("/profile")({
 function Profile() {
   useLanguage();
   const session = useSession();
-  return isAdmin(session) ? <><NotificationSettings /><AdminProfile /></> : <SellerProfile />;
+  return isAdmin(session) ? <><NotificationSettings /><AdminProfile /></> : <><NotificationSettings /><SellerProfile /></>;
 }
 
 function SellerProfile() {

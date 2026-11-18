@@ -260,6 +260,21 @@ export type Database = {
         }
         Relationships: []
       }
+      low_stock_alerts: {
+        Row: {
+          created_at: string
+          product_id: number
+        }
+        Insert: {
+          created_at?: string
+          product_id: number
+        }
+        Update: {
+          created_at?: string
+          product_id?: number
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           order_id: number
@@ -401,20 +416,44 @@ export type Database = {
         Row: {
           device_token: string
           enabled: boolean
+          role: string
           seller_id: string
           updated_at: string
         }
         Insert: {
           device_token: string
           enabled?: boolean
+          role?: string
           seller_id: string
           updated_at?: string
         }
         Update: {
           device_token?: string
           enabled?: boolean
+          role?: string
           seller_id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_events: {
+        Row: {
+          body: string
+          created_at: string
+          event_key: string
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          event_key: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          event_key?: string
+          title?: string
         }
         Relationships: []
       }

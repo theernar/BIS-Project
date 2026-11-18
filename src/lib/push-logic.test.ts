@@ -7,5 +7,5 @@ const db: DB = { customers: [], employees: [], products: [], defects: [], orders
 describe("cash closing notification rules", () => {
   it("uses only the closing employee's Paid sales for the working date", () => { expect(closingTotals(db, opening, new Date("2026-11-01T15:00:00Z")).daily).toBe(10000); });
   it("uses all employees' Paid sales for the current Almaty calendar month", () => { expect(closingTotals(db, opening, new Date("2026-10-31T20:00:00Z")).monthly).toBe(60000); });
-  it("allows administrators, never sellers, to register push devices", () => { expect(canRegisterPush("admin")).toBe(true); expect(canRegisterPush("seller")).toBe(false); });
+  it("lets admins, executives and sellers register push devices", () => { expect(canRegisterPush("admin")).toBe(true); expect(canRegisterPush("executive")).toBe(true); expect(canRegisterPush("seller")).toBe(true); expect(canRegisterPush("guest")).toBe(false); });
 });

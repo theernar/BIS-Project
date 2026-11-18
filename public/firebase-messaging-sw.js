@@ -15,7 +15,7 @@ firebase.initializeApp(Object.fromEntries(new URL(self.location).searchParams));
 firebase.messaging().onBackgroundMessage(payload => {
   const data = payload.data || {};
   return self.registration.showNotification(data.title || 'Касса жабылды', {
-    body: data.body || '', icon: '/icons/icon-192.png', tag: data.openingId,
+    body: data.body || '', icon: '/icons/icon-192.png', tag: data.tag || data.openingId,
     data: { path: '/dashboard' },
   });
 });

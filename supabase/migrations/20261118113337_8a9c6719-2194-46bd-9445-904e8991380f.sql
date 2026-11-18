@@ -1,0 +1,13 @@
+ALTER TABLE public.push_devices ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin';
+CREATE TABLE public.push_events (event_key text PRIMARY KEY, title text NOT NULL, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.push_events TO service_role;
+ALTER TABLE public.push_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Server manages push events log" ON public.push_events FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE TABLE public.low_stock_alerts (product_id integer PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.low_stock_alerts TO service_role;
+ALTER TABLE public.low_stock_alerts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Server manages low stock alerts" ON public.low_stock_alerts FOR ALL TO service_role USING (true) WITH CHECK (true);
+INSERT INTO public.low_stock_alerts(product_id) SELECT product_id FROM public.products WHERE stock_qty < 10 ON CONFLICT DO NOTHING;
+CREATE OR REPLACE FUNCTION public.close_cash_for_push(p_opening_id text, p_employee_id integer, p_closed_at timestamptz, p_notify boolean) RETURNS boolean LANGUAGE plpgsql SET search_path = public AS $$ DECLARE changed integer; BEGIN UPDATE public.store_openings SET closed_at = p_closed_at, close_time = to_char(p_closed_at AT TIME ZONE 'Asia/Almaty', 'HH24:MI:SS') WHERE opening_id = p_opening_id AND employee_id = p_employee_id AND closed_at IS NULL; GET DIAGNOSTICS changed = ROW_COUNT; IF changed > 0 AND p_notify THEN INSERT INTO public.cash_push_events(opening_id) VALUES (p_opening_id) ON CONFLICT DO NOTHING; INSERT INTO public.cash_push_deliveries(opening_id, device_token) SELECT p_opening_id, device_token FROM public.push_devices WHERE enabled AND role IN ('admin','executive') ON CONFLICT DO NOTHING; END IF; RETURN changed > 0; END $$;
+REVOKE ALL ON FUNCTION public.close_cash_for_push(text,integer,timestamptz,boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.close_cash_for_push(text,integer,timestamptz,boolean) TO service_role;
