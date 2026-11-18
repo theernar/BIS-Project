@@ -1,7 +1,7 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, BatteryCharging, Cable, Gem, Headphones, ImagePlus, LayoutGrid, PackageX, Pencil, Plug, Plus, Search, Shield, Smartphone, Trash2, Watch, Wrench, X } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, AlertTriangle, BatteryCharging, Cable, Gem, Headphones, ImagePlus, LayoutGrid, PackageX, Pencil, Plug, Plus, Search, Shield, Smartphone, Trash2, Watch, Wrench, X } from "lucide-react";
 import { BRANDS, CATEGORIES, MODELS, PLATFORMS, compatLabel, filterProducts, normCategory, platformOf, type Platform } from "@/lib/product-catalog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/crm/AppShell";
-import { ProductDetailsDialog } from "@/components/crm/ProductDetailsDialog";
 import { Pill } from "@/components/crm/EntityPage";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDB, getDB, setDB } from "@/lib/crm-store";
@@ -68,11 +67,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [editing, setEditing] = useState<{ id?: number; form: Form } | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
-  const viewId = openId ?? (productId ? Number(productId) : null);
-  const viewing = viewId == null ? undefined : db.products.find((p) => p.product_id === viewId);
-  const closeView = () => { setOpenId(null); if (productId) void navigate({ to: "/products" }); };
-  const duplicate = (p: Product) => setEditing({ form: { ...toForm(p), name: `${p.name} ${t("(көшірме)")}`, sku: "", barcode: "", stock_qty: "0" } });
+  const viewing = db.products.find((p) => String(p.product_id) === productId);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const low = db.products.filter(isLowStock);
@@ -157,13 +152,13 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
       return;
     }
     setDB({ ...d, products: d.products.filter((x) => x.product_id !== p.product_id) });
-    closeView();
+    if (productId) void navigate({ to: "/products" });
     toast.success(t("Тауар жойылды"));
   };
 
   return (
     <div>
-      <>
+      {!productId && <>
       <PageHeader
         title={t("Тауарлар")}
         action={
@@ -262,7 +257,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
               className="group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
             >
               <div className="relative aspect-square overflow-hidden bg-muted">
-                <button type="button" onClick={() => setOpenId(p.product_id)} aria-label={`${p.name}${t(" — мәліметтер")}`} className="absolute inset-0 z-10" />
+                <Link to="/products/$productId" params={{ productId: String(p.product_id) }} aria-label={`${p.name}${t(" — мәліметтер")}`} className="absolute inset-0 z-10" />
                 {p.image_url ? (
                   <img
                     src={p.image_url}
@@ -301,7 +296,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 </div>
               </div>
               <div className="space-y-1.5 p-4">
-                <button type="button" onClick={() => setOpenId(p.product_id)} className="block w-full truncate text-left text-sm font-semibold" title={p.name}>{p.name}</button>
+                <Link to="/products/$productId" params={{ productId: String(p.product_id) }} className="block truncate text-sm font-semibold" title={p.name}>{p.name}</Link>
                 <p className="truncate text-xs text-muted-foreground">{t(normCategory(p.category))}</p>
                 <p className="flex items-center gap-1 truncate text-xs font-medium"><Smartphone className="h-3 w-3 shrink-0 text-muted-foreground" />{compatLabel(p)}</p>
                 <div className="flex items-end justify-between gap-2 pt-1">
@@ -315,9 +310,25 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
         </div>
       )}
 
-      </>
-      <ProductDetailsDialog product={viewing} open={viewId != null} onClose={closeView}
-        onEdit={(p) => setEditing({ id: p.product_id, form: toForm(p) })} onDuplicate={duplicate} onDelete={del} />
+      </>}
+      {productId && (
+        <div className="min-h-[calc(100dvh-10rem)]">
+          <Button asChild variant="outline" className="mb-6 rounded-full"><Link to="/products"><ArrowLeft className="h-4 w-4" />{t(" Тауарларға оралу")}</Link></Button>
+          {viewing ? <>
+            <PageHeader title={viewing.name} action={<div className="flex gap-2"><Button variant="lime" onClick={() => setEditing({ id: viewing.product_id, form: toForm(viewing) })}><Pencil className="h-4 w-4" />{t(" Өңдеу")}</Button><Button variant="outline" aria-label={t("Жою")} onClick={() => del(viewing)}><Trash2 className="h-4 w-4" /></Button></div>} />
+            <div className="grid items-start gap-8 lg:grid-cols-2">
+              <div className="aspect-square overflow-hidden rounded-3xl bg-muted">
+                {viewing.image_url ? <img src={viewing.image_url} alt={viewing.name} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center"><ImagePlus className="h-12 w-12 text-muted-foreground" /></div>}
+              </div>
+              <div className="min-w-0 space-y-8">
+                <section className="space-y-5 border-b border-border pb-6"><h2 className="text-lg font-bold">{t("Тауар мәліметтері")}</h2><Detail label={t("Түпнұсқа атауы")} value={viewing.name} /><Detail label={t("Санат")} value={t(normCategory(viewing.category))} /><Detail label={t("Үйлесімділігі")} value={(viewing.models ?? []).length ? (viewing.models ?? []).join(", ") : compatLabel(viewing)} />{(viewing.sku || viewing.barcode) && <Detail label={`SKU / ${t("Штрихкод")}`} value={[viewing.sku, viewing.barcode].filter(Boolean).join(" · ")} />}{admin && <Detail label={t("Сатып алу көзі")} value={viewing.supplier_name || t("Көрсетілмеген")} />}</section>
+                <section className="grid grid-cols-1 gap-5 border-b border-border pb-6 sm:grid-cols-2">{admin && <Detail label={t("Сатып алу бағасы")} value={Number.isFinite(viewing.cost_price) ? money(viewing.cost_price) : t("Көрсетілмеген")} />}<Detail label={t("Сату бағасы")} value={money(viewing.price)} strong /><Detail label={t("Қордағы жалпы саны")} value={`${viewing.stock_qty}${t(" дана")}`} /></section>
+                <section><h2 className="mb-3 text-lg font-bold">{t("Тауар сипаттамасы")}</h2><p className="whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{viewing.description || t("Көрсетілмеген")}</p></section>
+              </div>
+            </div>
+          </> : <h1 className="text-2xl font-bold">{t("Тауар табылмады")}</h1>}
+        </div>
+      )}
 
       {/* add / edit dialog */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
@@ -443,6 +454,16 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function Detail({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
+  useLanguage();
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className={strong ? "text-lg font-bold text-primary" : "break-words font-medium"}>{value}</p>
     </div>
   );
 }
