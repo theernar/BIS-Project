@@ -1,5 +1,5 @@
 /** Signed session tokens for seller/admin sign-in (HMAC-SHA256, Web Crypto — works on Workers). */
-export type TokenPayload = { seller_id: string; employee_id: number; role: "seller" | "admin"; exp: number };
+export type TokenPayload = { seller_id: string; employee_id: number; role: "seller" | "admin"; sv?: number; exp: number };
 
 const enc = new TextEncoder();
 const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -24,5 +24,10 @@ export async function verifyToken(token: unknown): Promise<TokenPayload> {
   if (!body || !sig || (await hmac(body)) !== sig) throw new Error("Жүйеге қайта кіріңіз");
   const p = JSON.parse(unb64(body)) as TokenPayload;
   if (!(p.exp > Date.now())) throw new Error("Жүйеге қайта кіріңіз");
+  // Every request re-checks the account: deactivation, role change or password reset ends old sessions at once.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: acc } = await (supabaseAdmin as any).from("employee_accounts").select("role, active, session_version").eq("employee_id", p.employee_id).maybeSingle();
+  if (!acc || !acc.active || acc.role !== p.role || acc.session_version !== p.sv) throw new Error("Жүйеге қайта кіріңіз");
   return p;
 }

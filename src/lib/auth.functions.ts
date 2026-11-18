@@ -1,23 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
 
-/** Validates a seller ID on the server. Seller accounts live only in server code; add more entries here. */
+/** Username/password sign-in backed by Supabase Auth; role and status come only from employee_accounts. */
 export const loginSeller = createServerFn({ method: "POST" })
-  .validator((input: { sellerId: string; role?: "seller" | "admin" }) => ({ role: input?.role === "admin" ? ("admin" as const) : ("seller" as const), sellerId: String(input?.sellerId ?? "").trim().toUpperCase().slice(0, 32) }))
+  .validator((input: { username: string; password: string }) => ({
+    username: String(input?.username ?? "").trim().toLowerCase().slice(0, 32),
+    password: String(input?.password ?? "").slice(0, 128),
+  }))
   .handler(async ({ data }) => {
-    const SELLERS: Record<string, { employee_id: number; full_name: string }> = {
-      "24B032169": { employee_id: 1, full_name: "Aigerim Sadykova" },
-    };
-    const ADMINS: Record<string, { employee_id: number; full_name: string }> = {
-      ADMIN001: { employee_id: 0, full_name: "Администратор" },
-    };
-    if (data.role === "admin") {
-      const a = ADMINS[data.sellerId];
-      if (!a) return { ok: false as const, error: "Администратор ID қате. ID-ді тексеріп, қайталап көріңіз." };
-      const { signToken } = await import("./session-token.server");
-      return { ok: true as const, seller: { seller_id: data.sellerId, ...a, role: "admin" as const, token: await signToken({ seller_id: data.sellerId, employee_id: a.employee_id, role: "admin" }) } };
-    }
-    const s = SELLERS[data.sellerId];
-    if (!s) return { ok: false as const, error: "Сатушы ID қате. ID-ді тексеріп, қайталап көріңіз." };
+    const bad = { ok: false as const, error: "Логин немесе құпиясөз қате." };
+    if (!/^[a-z0-9._-]{3,32}$/.test(data.username) || !data.password) return bad;
+    const { staffEmail, publicAuthClient } = await import("./staff-auth.server");
+    const { data: auth, error } = await publicAuthClient().auth.signInWithPassword({ email: staffEmail(data.username), password: data.password });
+    if (error || !auth.user) return bad;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = supabaseAdmin as any;
+    const { data: acc } = await db.from("employee_accounts").select("employee_id, username, role, active, session_version").eq("auth_user_id", auth.user.id).maybeSingle();
+    if (!acc) return bad;
+    if (!acc.active) return { ok: false as const, error: "Аккаунт өшірілген. Әкімшіге хабарласыңыз." };
+    const { data: emp } = await db.from("employees").select("full_name").eq("employee_id", acc.employee_id).maybeSingle();
     const { signToken } = await import("./session-token.server");
-    return { ok: true as const, seller: { seller_id: data.sellerId, ...s, role: "seller" as const, token: await signToken({ seller_id: data.sellerId, employee_id: s.employee_id, role: "seller" }) } };
+    const role = acc.role as "admin" | "seller";
+    const token = await signToken({ seller_id: acc.username, employee_id: acc.employee_id, role, sv: acc.session_version });
+    return { ok: true as const, seller: { seller_id: acc.username, employee_id: acc.employee_id as number, full_name: (emp?.full_name ?? acc.username) as string, role, token } };
   });

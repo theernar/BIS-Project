@@ -156,6 +156,59 @@ export type Database = {
           },
         ]
       }
+      employee_accounts: {
+        Row: {
+          active: boolean
+          auth_user_id: string
+          birth_date: string | null
+          created_at: string
+          employee_id: number
+          gender: string | null
+          phone: string
+          role: string
+          session_version: number
+          start_date: string
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          active?: boolean
+          auth_user_id: string
+          birth_date?: string | null
+          created_at?: string
+          employee_id: number
+          gender?: string | null
+          phone?: string
+          role?: string
+          session_version?: number
+          start_date?: string
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          active?: boolean
+          auth_user_id?: string
+          birth_date?: string | null
+          created_at?: string
+          employee_id?: number
+          gender?: string | null
+          phone?: string
+          role?: string
+          session_version?: number
+          start_date?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_accounts_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["employee_id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           email: string

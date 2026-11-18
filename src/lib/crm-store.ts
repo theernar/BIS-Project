@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { withTotals, type DB } from "./crm-logic";
 import { seed } from "./crm-seed";
-import { getSessionToken } from "./session";
+import { getSessionToken, setSession } from "./session";
 import { importLocalDB, loadRemoteDB, pushChanges } from "./db.functions";
 
 const KEY = "crm-erp-db-v3";
@@ -109,6 +109,7 @@ export function setDB(next: DB) {
   commit(after);
   const token = getSessionToken();
   const changes = diffDB(prev, after);
+  delete changes.employees; // employees change only through the admin account functions
   if (!token || !Object.keys(changes).length) return;
   pending++;
   const request = pushChanges({ data: { token, changes: changes as never } })
@@ -129,7 +130,8 @@ export async function refreshDB() {
     if (pending) return;
     const next = withTotals(migrate(db as unknown as DB));
     if (JSON.stringify(next) !== JSON.stringify(state)) commit(next);
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message.includes("Жүйеге қайта кіріңіз")) setSession(null); // deactivated, role changed or password reset
     /* keep the last loaded copy (read-only offline) */
   }
 }

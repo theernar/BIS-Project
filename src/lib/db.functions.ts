@@ -20,7 +20,8 @@ export const pushChanges = createServerFn({ method: "POST" })
     const changes: ChangesIn = {};
     for (const [t, c] of Object.entries(data.changes ?? {})) {
       if (!(t in TABLES)) throw new Error("Unknown table");
-      if ((t === "expenses" || t === "employees") && who.role !== "admin") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
+      if (t === "employees") throw new Error("Қызметкерлерді тек Қызметкерлер бөлімі арқылы өзгертіңіз");
+      if (t === "expenses" && who.role !== "admin") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
       changes[t] = { upsert: Array.isArray(c?.upsert) ? c.upsert : [], delete: Array.isArray(c?.delete) ? c.delete : [] };
       if (t === "store_openings" && changes[t]) {
         const change = changes[t];

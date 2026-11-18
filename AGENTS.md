@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Seller sign-in: seller IDs are validated by the `loginSeller` server function (src/lib/auth.functions.ts); the browser only stores the returned session. Why: keep seller accounts out of browser code.
+- Staff sign-in: username/password via Supabase Auth (internal username-based emails) in `loginSeller`; role/status/session_version live in the server-only employee_accounts table and verifyToken rechecks them on every call; employee accounts change only through admin server functions in employees.functions.ts (never the browser sync). Why: admin-controlled accounts with instant deactivation and no browser-side role trust.
 - Business data is mirrored to Supabase: crm-store keeps an in-memory/localStorage copy, setDB pushes row diffs via db.functions (server-only service role, HMAC session token from loginSeller), and polls every 5s for remote edits. Why: one shared database editable from the site or Supabase, with read-only offline cache.
 - Procurement receipt totals are cumulative; update stock only by the difference and append a before/after audit entry in the same store mutation. Why: repeated saves and delivery corrections must not duplicate inventory.
 - Order stock projections use a pure display-only helper and local draft state, never inventory mutations. Why: requested quantities must not count as physically received stock.

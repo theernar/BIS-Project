@@ -1,17 +1,14 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShoppingBag, Store, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, ShoppingBag, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { loginSeller } from "@/lib/auth.functions";
 import { setSession } from "@/lib/session";
 
-type Role = "seller" | "admin";
-
 export function LoginScreen() {
   useLanguage();
   const login = useServerFn(loginSeller);
-  const [role, setRole] = useState<Role>("admin");
-  const [id, setId] = useState("");
+    const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
@@ -20,10 +17,11 @@ export function LoginScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id.trim()) return setErr(t("Логинді енгізіңіз"));
+    if (!pw) return setErr(t("Құпиясөзді енгізіңіз"));
     setBusy(true);
     setErr("");
     try {
-      const r = await login({ data: { sellerId: id, role } });
+      const r = await login({ data: { username: id, password: pw } });
       if (r.ok) setSession(r.seller);
       else setErr(t(r.error));
     } catch {
@@ -33,10 +31,6 @@ export function LoginScreen() {
     }
   };
 
-  const roles = [
-    { key: "admin" as const, icon: ShieldCheck, title: t("Администратор") },
-    { key: "seller" as const, icon: Store, title: t("Сатушы") },
-  ];
   const field = "h-12 w-full rounded-xl border border-input bg-card pl-11 text-[0.95rem] outline-none transition placeholder:text-muted-foreground focus:border-login-brand focus:ring-4 focus:ring-login-brand/30";
 
   return (
@@ -61,23 +55,10 @@ export function LoginScreen() {
           <p className="mt-2 text-muted-foreground">{t("Жұмыс кеңістігіңізге кіріңіз.")}</p>
           <div className="my-7 h-px bg-border" />
 
-          <div role="radiogroup" className="grid grid-cols-2 gap-3">
-            {roles.map((r) => {
-              const on = role === r.key;
-              return (
-                <button key={r.key} type="button" role="radio" aria-checked={on} onClick={() => setRole(r.key)}
-                  className={`relative flex items-center gap-3 rounded-xl border p-3.5 text-left text-sm font-semibold transition active:scale-[0.98] ${on ? "border-login-brand bg-login-brand/25 ring-2 ring-login-brand" : "border-input hover:border-login-brand hover:bg-login-page"}`}>
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${on ? "bg-login-brand text-login-brand-foreground" : "bg-muted text-muted-foreground"}`}><r.icon className="h-5 w-5" /></span>
-                  <span className="min-w-0 truncate">{r.title}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <label htmlFor="sid" className="mt-6 text-sm text-muted-foreground">{t("Логин")}</label>
+          <label htmlFor="sid" className="mt-0 text-sm text-muted-foreground">{t("Логин")}</label>
           <div className="relative mt-2">
             <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder={t("Мысалы, 24B000000")} autoComplete="username" aria-invalid={!!err} className={`${field} pr-4`} />
+            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="aigerim" autoCapitalize="none" autoComplete="username" aria-invalid={!!err} className={`${field} pr-4`} />
           </div>
 
           <label htmlFor="pw" className="mt-4 text-sm text-muted-foreground">{t("Құпиясөз")}</label>
@@ -92,7 +73,7 @@ export function LoginScreen() {
           {err && <p role="alert" className="mt-3 text-sm font-medium text-destructive">{err}</p>}
 
           <button type="submit" disabled={busy} className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-login-brand text-base font-semibold text-login-brand-foreground shadow-glow transition hover:-translate-y-0.5 hover:brightness-95 active:translate-y-0 active:scale-[0.99] disabled:opacity-60">
-            {busy && <Loader2 className="h-5 w-5 animate-spin" />}{t("Кіру")}
+            {busy && <Loader2 className="h-5 w-5 animate-spin" />}{t(" Жүйеге кіру ")}
           </button>
         </form>
       </div>
