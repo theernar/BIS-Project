@@ -1,6 +1,7 @@
 # PWA conversion
-- [ ] Add centralized Kazakh/English/Russian translations and per-user language selector.
-- [ ] Add administrator device settings and secure, deduplicated cash-closing push delivery; verify calculations and flows.
+- [x] Add centralized Kazakh/English/Russian translations and per-user language selector; verified desktop/mobile and restored preference.
+- [x] Add administrator device settings and secure, deduplicated cash-closing push delivery; verified calculations, Firebase validation and seller closing.
+- [ ] Verify a real background notification on an administrator phone after publishing; headless browser push subscription is rejected by the browser.
 - [x] Update seller account with month filter, completed-day details, salary and bonus rules; verified 61 tests and authenticated cash opening/closing flow; removed test opening.
 - [x] Update only Orders: remove heading divider, rename catalog option, show current stock and temporary stock-plus-requested totals; verify inventory remains unchanged until receipt.
 - [x] Replace Orders with dated multi-product procurement groups, delivery tracking, and delta-based stock updates.

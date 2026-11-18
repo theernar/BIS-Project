@@ -15,6 +15,11 @@ export async function enablePush(): Promise<PushResult> {
   const { initializeApp, getApps } = await import('firebase/app');
   const app = getApps().find(a => a.name === 'aza-push') ?? initializeApp(config, 'aza-push');
   const messaging = getMessaging(app);
-  const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
-  return token ? { status: 'registered', token } : { status: 'denied' };
+  try {
+    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
+    return token ? { status: 'registered', token } : { status: 'denied' };
+  } catch (error) {
+    if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'NotAllowedError')) return { status: 'denied' };
+    throw error;
+  }
 }

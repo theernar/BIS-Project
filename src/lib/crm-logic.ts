@@ -18,7 +18,7 @@ export type OrderStatus = "New" | "Processing" | "Paid" | "Cancelled" | "Refunde
 export const ORDER_STATUSES: OrderStatus[] = ["New", "Processing", "Paid", "Cancelled", "Refunded"];
 export const STATUS_LABEL: Record<OrderStatus, string> = { New: "Жаңа", Processing: "Өңделуде", Paid: "Төленді", Cancelled: "Бас тартылды", Refunded: "Қайтарылды" };
 export const PAYMENT_LABEL: Record<string, string> = { Cash: "Қолма-қол", Kaspi: "Kaspi", Halyk: "Halyk", Card: "Карта", "Bank Transfer": "Банк аударымы" };
-export const payLabel = (m: string | null | undefined) => (m ? PAYMENT_LABEL[m] ?? m : "—");
+export const payLabel = (m: string | null | undefined) => (m ? t(PAYMENT_LABEL[m] ?? m) : "—");
 export type PaymentMethod = "Kaspi" | "Halyk" | "Cash";
 export const PAYMENT_METHODS: PaymentMethod[] = ["Kaspi", "Halyk", "Cash"];
 export type Order = {

@@ -11,7 +11,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const startRevision = revision;
-    if (!session?.token) return;
+    if (!session?.token) { changeLanguage('kk'); return; }
     const key = `aza-language:${session.seller_id}`;
     const cached = localStorage.getItem(key);
     changeLanguage(cached === 'en' || cached === 'ru' ? cached : 'kk');
