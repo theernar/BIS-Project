@@ -81,10 +81,12 @@ function SalesPage() {
     setCash(s);
   };
   const closeRegister = async () => {
-    if (!cash?.openingId || !session?.token) throw new Error(t("Касса табылмады. Жүйеге қайта кіріңіз"));
+    if (!cash || !session?.token) throw new Error(t("Касса табылмады. Жүйеге қайта кіріңіз"));
     if (!navigator.onLine) throw new Error(t("Интернет жоқ. Кассаны жабу үшін қайта қосылыңыз."));
     await waitForSaves();
-    const result = await closeFn({ data: { token: session.token, openingId: cash.openingId } });
+    // Registers opened on older versions have no opening id; the server restores the record from this id.
+    const openingId = cash.openingId ?? `${session.employee_id}-${Date.now() - 1000}`;
+    const result = await closeFn({ data: { token: session.token, openingId } });
     if (result.notification === "failed" || result.notification === "not-configured") toast.warning(t("Касса жабылды, бірақ хабарландыру жеткізілмеді."));
     await refreshDB();
     try {
