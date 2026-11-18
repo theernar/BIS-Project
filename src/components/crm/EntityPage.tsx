@@ -72,7 +72,7 @@ export function EntityPage<T>(p: Props<T>) {
     if (missing) { toast.error(`«${missing.label}${t("» өрісі міндетті")}`); return; }
     const err = p.onSave(editing.form, editing.id);
     if (err) { toast.error(err); return; }
-    toast.success(`${p.singular}: ${editing.id ? "жаңартылды" : "қосылды"}`);
+    toast.success(`${p.singular}: ${editing.id ? t("жаңартылды") : t("қосылды")}`);
     setEditing(null);
   };
 

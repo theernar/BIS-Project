@@ -248,10 +248,10 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
   };
 
   const changeStatus = (id: number, s: "Cancelled" | "Refunded") => {
-    if (!confirm(`#${id}${t(" сатуын ")}${s === "Cancelled" ? "болдырмау" : "қайтару"}${t(" керек пе? Қор қалпына келтіріледі.")}`)) return;
+    if (!confirm(`#${id}${t(" сатуын ")}${s === "Cancelled" ? t("болдырмау") : t("қайтару")}${t(" керек пе? Қор қалпына келтіріледі.")}`)) return;
     const err = changeSaleStatus(id, s);
     if (err) toast.error(err);
-    else toast.success(`#${id}${t(" сату: ")}${STATUS_LABEL[s].toLowerCase()}${t(" — қор қалпына келтірілді")}`);
+    else toast.success(`#${id}${t(" сату: ")}${t(STATUS_LABEL[s]).toLowerCase()}${t(" — қор қалпына келтірілді")}`);
   };
 
   const closeCash = async () => {

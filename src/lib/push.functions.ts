@@ -60,10 +60,16 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
     const { data: device } = await db.from('push_devices').select('enabled').eq('device_token', delivery.device_token).maybeSingle();
     if (!device?.enabled) return;
     try {
-      const response = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
+      const send = () => fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
         method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token: delivery.device_token, data: { title, body, path: '/dashboard', openingId: data.openingId }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
       });
+      let response = await send();
+      for (let attempt = 0; attempt < 2 && (response.status === 429 || response.status >= 500); attempt++) {
+        await response.text();
+        await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+        response = await send();
+      }
       if (!response.ok) {
         const detail = await response.text();
         console.error(`Firebase push failed [${response.status}]: ${detail}`);

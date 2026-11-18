@@ -116,7 +116,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
         ? d.products.map((p) => (p.product_id === editing.id ? { ...p, ...row } : p))
         : [...d.products, { product_id: nextId(d.products, "product_id"), ...row }],
     });
-    toast.success(`${t("Тауар ")}${editing.id ? "жаңартылды" : "қосылды"}`);
+    toast.success(`${t("Тауар ")}${editing.id ? t("жаңартылды") : t("қосылды")}`);
     setEditing(null);
   };
 
