@@ -72,7 +72,7 @@
 
 :root {
   --radius: 1.25rem;
-  --font-sans: "Manrope", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geologica", ui-sans-serif, system-ui, sans-serif;
   --background: oklch(0.975 0.008 120);
   --foreground: oklch(0.2 0.01 120);
   --card: oklch(0.995 0.003 110);
@@ -187,11 +187,11 @@
   --color-login-brand: var(--login-brand);
   --color-login-brand-soft: var(--login-brand-soft);
   --color-login-brand-foreground: var(--login-brand-foreground);
-  --font-login: "Manrope", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-login: "Geologica", ui-sans-serif, system-ui, sans-serif;
 }
 @utility login-wave { background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand)); }
 :root {
-  --login-page: #F6F8F2;
+  --login-page: var(--background);
   --login-dark: oklch(0.2 0 0);
   --login-dark-foreground: oklch(0.98 0.005 110);
 }
@@ -213,11 +213,11 @@
 
 @utility login-backdrop {
   background:
-    radial-gradient(55% 50% at 0% 0%, color-mix(in oklab, var(--login-brand) 38%, transparent), transparent 70%),
-    radial-gradient(45% 45% at 100% 100%, color-mix(in oklab, var(--login-brand) 28%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 8% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+    radial-gradient(35% 35% at 100% 100%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%),
     var(--login-page);
 }
 @layer base {
-  body { font-feature-settings: "cv11", "ss01"; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+  body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { letter-spacing: -0.02em; }
 }

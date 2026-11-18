@@ -66,28 +66,28 @@ function SellerProfile() {
           <SelectContent>{months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
         </Select>
       } />
-      <section className="mb-6 flex items-center gap-4">
+      <section className="mb-6 flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">{session.full_name[0]}</span>
-        <div className="min-w-0"><h2 className="break-words text-xl font-bold">{session.full_name}</h2><p className="text-sm text-muted-foreground">{monthLabel(month)}</p></div>
+        <div className="min-w-0"><p className="truncate text-xl font-extrabold">{session.full_name}</p><p className="break-words text-sm text-muted-foreground">{monthLabel(month)}</p></div>
       </section>
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((c) => {
-          const content = <><div className="mb-4 flex items-center justify-between"><span className={`${c.bg} grid h-11 w-11 shrink-0 place-items-center rounded-xl`}><c.icon className="h-5 w-5" /></span>{c.clickable && <ChevronRight className="h-4 w-4 text-muted-foreground" />}</div><p className="break-words text-2xl font-extrabold">{c.value}</p><p className="mt-1 text-sm text-muted-foreground">{c.label}</p>{c.caption && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.caption}</p>}</>;
-          return c.clickable ? <Button key={c.label} variant="outline" onClick={() => setDaysOpen(true)} aria-label={t("Жұмыс күндерін көру")} className="block h-auto whitespace-normal rounded-lg bg-card p-5 text-left shadow-soft hover:border-primary">{content}</Button> : <div key={c.label} className="rounded-lg border border-border bg-card p-5 shadow-soft">{content}</div>;
+          const content = <><div className="flex items-center gap-4"><span className={`${c.bg} grid h-12 w-12 shrink-0 place-items-center rounded-2xl`}><c.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="truncate text-lg font-extrabold tracking-tight">{c.value}</p><p className="text-xs text-muted-foreground">{c.label}</p></div>{c.clickable && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}</div>{c.caption && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.caption}</p>}</>;
+          return c.clickable ? <button type="button" key={c.label} onClick={() => setDaysOpen(true)} aria-label={t("Жұмыс күндерін көру")} className="block rounded-3xl border border-border bg-card p-4 text-left shadow-soft transition hover:border-primary">{content}</button> : <div key={c.label} className="rounded-3xl border border-border bg-card p-4 shadow-soft">{content}</div>;
         })}
       </div>
       <SalesChart db={db} month={month} employeeId={eid} title={t("Менің айлық нәтижелерім")} />
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <section className="min-w-0 lg:col-span-2">
+        <section className="min-w-0 rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2">
           <h2 className="mb-3 text-lg font-bold">{t("Менің сату тарихым")}</h2>
           <div className="divide-y divide-border">
             {stats.history.length === 0 && <p className="py-3 text-sm text-muted-foreground">{t("Осы айда сату жоқ.")}</p>}
             {stats.history.map((o) => <div key={o.order_id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div className="min-w-0 flex-1"><p className="break-words font-semibold">#{o.order_id} · {itemsFor(o.order_id).map((i) => productName(i.product_id)).join(", ")}</p><p className="text-muted-foreground">{o.order_date} · {payLabel(o.payment_method)}</p></div><div className="flex flex-wrap items-center gap-3"><Pill tone={statusTone[o.status]}>{t(STATUS_LABEL[o.status])}</Pill><b>{money(orderTotal(db, o.order_id))}</b></div></div>)}
           </div>
         </section>
-        <section className="min-w-0"><h2 className="mb-3 text-lg font-bold">{t("Менің ең көп сатылған тауарларым")}</h2><ul className="space-y-3">
+        <section className="min-w-0 rounded-3xl border border-border bg-card p-5 shadow-soft"><h2 className="mb-3 text-lg font-bold">{t("Менің ең көп сатылған тауарларым")}</h2><ul className="space-y-3">
           {st.products.length === 0 && <li className="text-sm text-muted-foreground">{t("Осы айда төленген сату жоқ.")}</li>}
-          {st.products.slice(0, 5).map((p) => { const product = db.products.find((x) => x.product_id === p.product_id); return <li key={p.product_id} className="flex items-center gap-3">{product?.image_url && <img src={product.image_url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}<span className="min-w-0 flex-1 break-words text-sm font-medium">{productName(p.product_id)}</span><span className="shrink-0 text-right text-xs"><b className="block text-sm">{p.qty}{t(" дана")}</b>{money(p.revenue)}</span></li>; })}
+          {st.products.slice(0, 5).map((p) => { const product = db.products.find((x) => x.product_id === p.product_id); return <li key={p.product_id} className="flex items-center gap-3">{product?.image_url && <img src={product.image_url} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />}<span className="min-w-0 flex-1 break-words text-sm font-medium">{productName(p.product_id)}</span><span className="shrink-0 text-right text-xs"><b className="block text-sm">{p.qty}{t(" дана")}</b>{money(p.revenue)}</span></li>; })}
         </ul></section>
       </div>
       <Dialog open={daysOpen} onOpenChange={setDaysOpen}>

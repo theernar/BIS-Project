@@ -21,11 +21,11 @@ export const pushChanges = createServerFn({ method: "POST" })
     for (const [t, c] of Object.entries(data.changes ?? {})) {
       if (!(t in TABLES)) throw new Error("Unknown table");
       if (t === "employees") throw new Error("Қызметкерлерді тек Қызметкерлер бөлімі арқылы өзгертіңіз");
-      if (t === "expenses" && who.role !== "admin") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
+      if (t === "expenses" && who.role !== "admin" && who.role !== "executive") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
       changes[t] = { upsert: Array.isArray(c?.upsert) ? c.upsert : [], delete: Array.isArray(c?.delete) ? c.delete : [] };
       if (t === "store_openings" && changes[t]) {
         const change = changes[t];
-        if (change.delete.length && who.role !== "admin") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
+        if (change.delete.length && who.role !== "admin" && who.role !== "executive") throw new Error("Бұл өзгерісті тек әкімші жасай алады");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         for (const row of change.upsert) {
           if (row["closed_at"] || row["close_time"]) throw new Error("Кассаны жабу үшін касса батырмасын пайдаланыңыз");
