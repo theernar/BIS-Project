@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-export type StaffRole = "admin" | "seller";
+export type StaffRole = "owner" | "admin" | "seller";
 export type StaffAccount = {
   employee_id: number; full_name: string; username: string; role: StaffRole; active: boolean;
   phone: string; birth_date: string | null; gender: "male" | "female" | null; start_date: string;
@@ -9,7 +9,7 @@ type Base = { full_name: string; phone: string; birth_date: string; gender: "mal
 
 const USER_RE = /^[a-z0-9._-]{3,32}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const POSITION: Record<StaffRole, string> = { admin: "Администратор", seller: "Сатушы" };
+const POSITION: Record<StaffRole, string> = { owner: "Главный руководитель бизнеса", admin: "Администратор", seller: "Сатушы" };
 
 function clean(i: Partial<Base>): Base {
   const v: Base = {
@@ -17,7 +17,7 @@ function clean(i: Partial<Base>): Base {
     phone: String(i.phone ?? "").trim().slice(0, 30),
     birth_date: String(i.birth_date ?? ""),
     gender: i.gender === "male" || i.gender === "female" ? i.gender : null,
-    role: i.role === "admin" ? "admin" : "seller",
+    role: i.role === "owner" || i.role === "admin" ? i.role : "seller",
     start_date: String(i.start_date ?? "") || new Date().toISOString().slice(0, 10),
     active: i.active !== false,
     username: String(i.username ?? "").trim().toLowerCase(),
@@ -38,7 +38,7 @@ const checkPassword = (p: unknown) => {
 async function asAdmin(token: string) {
   const { verifyToken } = await import("./session-token.server");
   const who = await verifyToken(token);
-  if (who.role !== "admin") throw new Error("Бұл әрекетті тек әкімші жасай алады");
+  if (who.role !== "admin" && who.role !== "owner") throw new Error("Бұл әрекетті тек әкімші жасай алады");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { who, db: supabaseAdmin as any };
@@ -89,7 +89,8 @@ export const updateStaff = createServerFn({ method: "POST" })
     const e = data.employee;
     const { data: acc } = await db.from("employee_accounts").select("auth_user_id, username, role, active, session_version").eq("employee_id", data.employee_id).maybeSingle();
     if (!acc) throw new Error("Қызметкер табылмады");
-    if (data.employee_id === who.employee_id && (e.role !== "admin" || !e.active)) throw new Error("Өз рөліңізді немесе күйіңізді өзгерте алмайсыз");
+    if (who.role !== "owner" && (acc.role === "owner" || (e.role === "owner" && acc.role !== "owner"))) throw new Error("Бұл лауазымды тек бизнес басшысы бере алады");
+    if (data.employee_id === who.employee_id && (e.role !== who.role || !e.active)) throw new Error("Өз рөліңізді немесе күйіңізді өзгерте алмайсыз");
     const { staffEmail } = await import("./staff-auth.server");
     if (e.username !== acc.username) {
       const { data: taken } = await db.from("employee_accounts").select("employee_id").eq("username", e.username).maybeSingle();
@@ -107,9 +108,10 @@ export const updateStaff = createServerFn({ method: "POST" })
 export const resetStaffPassword = createServerFn({ method: "POST" })
   .validator((i: { token: string; employee_id: number; password: string }) => ({ token: String(i?.token ?? ""), employee_id: Number(i?.employee_id), password: checkPassword(i?.password) }))
   .handler(async ({ data }) => {
-    const { db } = await asAdmin(data.token);
-    const { data: acc } = await db.from("employee_accounts").select("auth_user_id, session_version").eq("employee_id", data.employee_id).maybeSingle();
+    const { who, db } = await asAdmin(data.token);
+    const { data: acc } = await db.from("employee_accounts").select("auth_user_id, session_version, role").eq("employee_id", data.employee_id).maybeSingle();
     if (!acc) throw new Error("Қызметкер табылмады");
+    if (acc.role === "owner" && who.role !== "owner") throw new Error("Бұл лауазымды тек бизнес басшысы бере алады");
     const { error } = await db.auth.admin.updateUserById(acc.auth_user_id, { password: data.password });
     if (error) throw new Error("Құпиясөз өзгертілмеді");
     await db.from("employee_accounts").update({ session_version: acc.session_version + 1 }).eq("employee_id", data.employee_id);

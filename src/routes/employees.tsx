@@ -123,7 +123,7 @@ function EmployeesPage() {
     catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
 
-  const roleLabel = (r: StaffRole) => (r === "admin" ? t("Администратор") : t("Сатушы"));
+  const roleLabel = (r: StaffRole) => (r === "owner" ? t("Главный руководитель бизнеса") : r === "admin" ? t("Администратор") : t("Сатушы"));
   const f = edit?.form;
 
   return (
@@ -139,7 +139,7 @@ function EmployeesPage() {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Іздеу")} className="h-10 rounded-xl pl-9" />
         </div>
         <Pick className="h-10 w-auto min-w-[9.5rem] text-[0.8rem]" value={roleF || "all"} onChange={(v) => setRoleF(v === "all" ? "" : (v as StaffRole))}
-          items={[["all", t("Барлық лауазым")], ["admin", t("Администратор")], ["seller", t("Сатушы")]]} />
+          items={[["all", t("Барлық лауазым")], ["owner", t("Главный руководитель бизнеса")], ["admin", t("Администратор")], ["seller", t("Сатушы")]]} />
         <Pick className="h-10 w-auto min-w-[8.5rem] text-[0.8rem]" value={statusF || "all"} onChange={(v) => setStatusF(v === "all" ? "" : (v as "on" | "off"))}
           items={[["all", t("Барлық күй")], ["on", t("Белсенді")], ["off", t("Белсенді емес")]]} />
         <Button className={brandBtn} onClick={() => { setErr(""); setShowPw(false); setEdit({ id: null, form: blank() }); }}><Plus className="h-4 w-4" />{t("Жаңа қызметкерді тіркеу")}</Button>
@@ -195,7 +195,7 @@ function EmployeesPage() {
             </Group>
             <Group title={t("Жұмыс ақпараты")}>
               <Field label={t("Қызметкер ID")}><Input readOnly value={edit?.id === null ? t("Автоматты түрде беріледі") : `#${edit?.id}`} className={`${fieldCls} bg-muted`} /></Field>
-              <Field label={t("Лауазым")}><Pick className={fieldCls} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(v) => set("role", v as StaffRole)} items={[["seller", t("Сатушы")], ["admin", t("Администратор")]]} /></Field>
+              <Field label={t("Лауазым")}><Pick className={fieldCls} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(v) => set("role", v as StaffRole)} items={[["seller", t("Сатушы")], ["admin", t("Администратор")], ...(edit?.id == null || me?.role === "owner" || f.role === "owner" ? [["owner", t("Главный руководитель бизнеса")] as [string, string]] : [])]} /></Field>
               <Field label={t("Жұмысқа кірген күні")}><Input className={fieldCls} type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></Field>
               <Field label={t("Күйі")}><Pick className={fieldCls} value={f.active ? "on" : "off"} disabled={edit?.id === me?.employee_id} onChange={(v) => set("active", v === "on")} items={[["on", t("Белсенді")], ["off", t("Белсенді емес")]]} /></Field>
             </Group>

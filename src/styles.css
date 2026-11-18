@@ -72,7 +72,7 @@
 
 :root {
   --radius: 1.25rem;
-  --font-sans: "Manrope", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Noto Sans", "Noto Sans Fallback", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
   --background: oklch(0.975 0.008 120);
   --foreground: oklch(0.2 0.01 120);
   --card: oklch(0.995 0.003 110);
@@ -187,12 +187,12 @@
   --color-login-brand: var(--login-brand);
   --color-login-brand-soft: var(--login-brand-soft);
   --color-login-brand-foreground: var(--login-brand-foreground);
-  --font-login: "Manrope", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-login: "Noto Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
 }
 @utility login-wave { background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand)); }
 :root {
   --login-page: #F6F8F2;
-  --login-dark: oklch(0.2 0 0);
+  --login-dark: oklch(0.22 0.025 125);
   --login-dark-foreground: oklch(0.98 0.005 110);
 }
 @theme inline {
@@ -213,11 +213,17 @@
 
 @utility login-backdrop {
   background:
-    radial-gradient(55% 50% at 0% 0%, color-mix(in oklab, var(--login-brand) 38%, transparent), transparent 70%),
-    radial-gradient(45% 45% at 100% 100%, color-mix(in oklab, var(--login-brand) 28%, transparent), transparent 70%),
-    var(--login-page);
+    radial-gradient(70% 60% at 10% 0%, color-mix(in oklab, var(--login-brand) 30%, transparent), transparent 72%),
+    radial-gradient(60% 55% at 95% 100%, color-mix(in oklab, var(--login-brand) 22%, transparent), transparent 72%),
+    linear-gradient(160deg, var(--login-page), color-mix(in oklab, var(--login-page) 85%, var(--login-brand)));
+}
+@utility login-card {
+  background: linear-gradient(150deg, color-mix(in oklab, white 88%, transparent), color-mix(in oklab, var(--login-page) 80%, transparent));
+  border: 1px solid color-mix(in oklab, white 70%, var(--login-brand));
+  box-shadow: 0 1px 0 0 white inset, 0 40px 90px -40px color-mix(in oklab, var(--login-brand) 60%, oklch(0.3 0.05 125));
 }
 @layer base {
-  body { font-feature-settings: "cv11", "ss01"; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.02em; }
+  body { font-family: var(--font-sans); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  button, input, select, textarea { font-family: inherit; }
 }
