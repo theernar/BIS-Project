@@ -80,7 +80,7 @@ function SellerProfile() {
       } />
       <section className="mb-6 flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <MyAvatar name={session.full_name} />
-        <div className="min-w-0"><p className="truncate text-xl font-extrabold">{session.full_name}</p><p className="break-words text-sm text-muted-foreground">{monthLabel(month)}</p></div>
+        <div className="min-w-0"><p className="truncate font-display text-xl font-extrabold">{session.full_name}</p><p className="break-words text-sm text-muted-foreground">{monthLabel(month)}</p></div>
       </section>
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((c) => {
@@ -147,7 +147,7 @@ function AdminProfile() {
       <section className="mb-6 flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-banner p-5 shadow-soft">
         <MyAvatar name={emp?.full_name ?? session.full_name} />
         <div className="min-w-0">
-          <p className="truncate text-xl font-extrabold">{emp?.full_name ?? session.full_name}</p>
+          <p className="truncate font-display text-xl font-extrabold">{emp?.full_name ?? session.full_name}</p>
           <p className="break-words text-sm text-muted-foreground">{emp?.position ?? t("Сатушы")} · {emp?.email}</p>
         </div>
       </section>

@@ -52,6 +52,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
@@ -72,7 +73,8 @@
 
 :root {
   --radius: 1.25rem;
-  --font-sans: "Geologica", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
   --background: oklch(0.975 0.008 120);
   --foreground: oklch(0.2 0.01 120);
   --card: oklch(0.995 0.003 110);
@@ -187,7 +189,7 @@
   --color-login-brand: var(--login-brand);
   --color-login-brand-soft: var(--login-brand-soft);
   --color-login-brand-foreground: var(--login-brand-foreground);
-  --font-login: "Geologica", ui-sans-serif, system-ui, sans-serif;
+  --font-login: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 @utility login-wave { background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand)); }
 :root {
@@ -219,5 +221,12 @@
 }
 @layer base {
   body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.02em; }
+  body { font-size: 0.9375rem; line-height: 1.6; font-feature-settings: "cv11", "ss01"; }
+  h1, h2, h3, h4, h5, h6, [data-slot="dialog-title"], [data-slot="card-title"], [data-slot="sheet-title"] {
+    font-family: var(--font-display); line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance;
+  }
+  h1 { letter-spacing: -0.025em; }
+  button, [role="tab"], nav a { letter-spacing: -0.005em; }
+  label, dt { letter-spacing: 0; }
+  p, li, dd { overflow-wrap: anywhere; }
 }

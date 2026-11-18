@@ -175,7 +175,7 @@ function EmployeesPage() {
             <div className="flex items-start gap-3">
               <Avatar src={r.photo_url} name={r.full_name} className="h-12 w-12 rounded-2xl text-lg" />
               <div className="min-w-0 flex-1">
-                <button className="block max-w-full truncate text-left text-lg font-bold tracking-tight hover:underline" onClick={() => setView(r)}>{r.full_name}</button>
+                <button className="block max-w-full truncate text-left font-display text-lg font-bold tracking-tight hover:underline" onClick={() => setView(r)}>{r.full_name}</button>
                 <p className="text-sm text-muted-foreground">{roleLabel(r.role)}</p>
               </div>
               <Badge variant={r.active ? "default" : "secondary"} className="shrink-0 rounded-full">{r.active ? t("Белсенді") : t("Белсенді емес")}</Badge>
