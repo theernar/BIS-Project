@@ -98,7 +98,7 @@ function EmployeesPage() {
     try {
       if (edit.id === null) {
         const r = await create({ data: { token: token(), employee, password: f.password } });
-        toast.success(t("Қызметкер тіркелді") + ` · ID #${r.employee_id}`);
+        toast.success(t("Қызметкер тіркелді")); void r;
       } else {
         await update({ data: { token: token(), employee_id: edit.id, employee } });
         toast.success(t("Сақталды"));
@@ -123,7 +123,9 @@ function EmployeesPage() {
     catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
 
-  const roleLabel = (r: StaffRole) => (r === "admin" ? t("Администратор") : t("Сатушы"));
+  const roleLabel = (r: StaffRole) => (r === "admin" ? t("Администратор") : r === "executive" ? t("Бизнестің бас басшысы") : t("Сатушы"));
+  const order = (q.data ?? []).map((x) => x.employee_id).sort((x, y) => x - y);
+  const displayId = (id: number) => order.indexOf(id) + 1;
   const f = edit?.form;
 
   return (
@@ -139,40 +141,41 @@ function EmployeesPage() {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Іздеу")} className="h-10 rounded-xl pl-9" />
         </div>
         <Pick className="h-10 w-auto min-w-[9.5rem] text-[0.8rem]" value={roleF || "all"} onChange={(v) => setRoleF(v === "all" ? "" : (v as StaffRole))}
-          items={[["all", t("Барлық лауазым")], ["admin", t("Администратор")], ["seller", t("Сатушы")]]} />
+          items={[["all", t("Барлық лауазым")], ["admin", t("Администратор")], ["seller", t("Сатушы")], ["executive", t("Бизнестің бас басшысы")]]} />
         <Pick className="h-10 w-auto min-w-[8.5rem] text-[0.8rem]" value={statusF || "all"} onChange={(v) => setStatusF(v === "all" ? "" : (v as "on" | "off"))}
           items={[["all", t("Барлық күй")], ["on", t("Белсенді")], ["off", t("Белсенді емес")]]} />
         <Button className={brandBtn} onClick={() => { setErr(""); setShowPw(false); setEdit({ id: null, form: blank() }); }}><Plus className="h-4 w-4" />{t("Жаңа қызметкерді тіркеу")}</Button>
       </div>
 
       {q.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : q.error ? <p className="text-destructive">{msg(q.error)}</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground"><tr className="border-b border-border">
-              <th className="p-3">ID</th><th className="p-3">{t("Аты-жөні")}</th><th className="p-3">{t("Логин")}</th><th className="p-3">{t("Лауазым")}</th><th className="p-3">{t("Телефон")}</th><th className="p-3">{t("Күйі")}</th><th className="p-3" />
-            </tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={r.employee_id} className="border-b border-border last:border-0">
-                <td className="p-3 text-muted-foreground">#{r.employee_id}</td>
-                <td className="p-3"><button className="font-semibold hover:underline" onClick={() => setView(r)}>{r.full_name}</button></td>
-                <td className="p-3">{r.username}</td>
-                <td className="p-3">{roleLabel(r.role)}</td>
-                <td className="p-3">{r.phone || "—"}</td>
-                <td className="p-3"><Badge variant={r.active ? "default" : "secondary"}>{r.active ? t("Белсенді") : t("Белсенді емес")}</Badge></td>
-                <td className="p-3"><div className="flex justify-end gap-1">
-                  <Button size="icon" variant="ghost" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
-                  {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
-                </div></td>
-              </tr>))}
-            </tbody>
-          </table>
+        rows.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">{t("Ешнәрсе табылмады")}</p> :
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{rows.map((r) => (
+          <article key={r.employee_id} className="flex flex-col rounded-3xl bg-card p-5 shadow-soft transition hover:-translate-y-0.5">
+            <div className="flex items-start gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-lg font-bold text-accent-foreground">{r.full_name[0]}</span>
+              <div className="min-w-0 flex-1">
+                <button className="block max-w-full truncate text-left text-lg font-bold tracking-tight hover:underline" onClick={() => setView(r)}>{r.full_name}</button>
+                <p className="text-sm text-muted-foreground">{roleLabel(r.role)}</p>
+              </div>
+              <Badge variant={r.active ? "default" : "secondary"} className="shrink-0 rounded-full">{r.active ? t("Белсенді") : t("Белсенді емес")}</Badge>
+            </div>
+            <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
+              <div><dt className="text-xs text-muted-foreground">ID</dt><dd className="font-semibold">#{displayId(r.employee_id)}</dd></div>
+              <div className="col-span-2 min-w-0"><dt className="text-xs text-muted-foreground">{t("Телефон")}</dt><dd className="truncate font-semibold">{r.phone || "—"}</dd></div>
+              <div className="col-span-3"><dt className="text-xs text-muted-foreground">{t("Жұмысқа кірген күні")}</dt><dd className="font-semibold">{r.start_date}</dd></div>
+            </dl>
+            <div className="mt-4 flex justify-end gap-1">
+              <Button size="icon" variant="ghost" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
+              {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
+            </div>
+          </article>))}
         </div>
       )}
 
       <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>ID #{view?.employee_id}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{view?.full_name}</DialogTitle><DialogDescription>ID #{view ? displayId(view.employee_id) : ""}</DialogDescription></DialogHeader>
           {view && <dl className="grid grid-cols-2 gap-3 text-sm">
             {[[t("Логин"), view.username], [t("Лауазым"), roleLabel(view.role)], [t("Телефон"), view.phone || "—"], [t("Туған күні"), view.birth_date ?? "—"],
               [t("Жасы"), view.birth_date ? String(ageFrom(view.birth_date)) : "—"], [t("Жынысы"), view.gender === "male" ? t("Ер") : view.gender === "female" ? t("Әйел") : "—"],
@@ -194,8 +197,8 @@ function EmployeesPage() {
               <Field label={t("Жасы")}><Input readOnly value={f.birth_date ? ageFrom(f.birth_date) : ""} className={`${fieldCls} bg-muted`} /></Field>
             </Group>
             <Group title={t("Жұмыс ақпараты")}>
-              <Field label={t("Қызметкер ID")}><Input readOnly value={edit?.id === null ? t("Автоматты түрде беріледі") : `#${edit?.id}`} className={`${fieldCls} bg-muted`} /></Field>
-              <Field label={t("Лауазым")}><Pick className={fieldCls} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(v) => set("role", v as StaffRole)} items={[["seller", t("Сатушы")], ["admin", t("Администратор")]]} /></Field>
+              <Field label={t("Қызметкер ID")}><Input readOnly value={edit?.id === null ? t("Автоматты түрде беріледі") : `#${displayId(edit?.id ?? 0)}`} className={`${fieldCls} bg-muted`} /></Field>
+              <Field label={t("Лауазым")}><Pick className={fieldCls} value={f.role} disabled={edit?.id === me?.employee_id} onChange={(v) => set("role", v as StaffRole)} items={[["seller", t("Сатушы")], ["admin", t("Администратор")], ["executive", t("Бизнестің бас басшысы")]]} /></Field>
               <Field label={t("Жұмысқа кірген күні")}><Input className={fieldCls} type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></Field>
               <Field label={t("Күйі")}><Pick className={fieldCls} value={f.active ? "on" : "off"} disabled={edit?.id === me?.employee_id} onChange={(v) => set("active", v === "on")} items={[["on", t("Белсенді")], ["off", t("Белсенді емес")]]} /></Field>
             </Group>
