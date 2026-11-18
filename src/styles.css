@@ -190,3 +190,23 @@
   --font-login: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 @utility login-wave { background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand)); }
+:root {
+  --login-page: oklch(0.974 0.009 122);
+  --login-dark: oklch(0.2 0 0);
+  --login-dark-foreground: oklch(0.98 0.005 110);
+}
+@theme inline {
+  --color-login-page: var(--login-page);
+  --color-login-dark: var(--login-dark);
+  --color-login-dark-foreground: var(--login-dark-foreground);
+}
+@utility login-glow {
+  background:
+    radial-gradient(60% 45% at 20% 100%, color-mix(in oklab, var(--login-brand) 85%, transparent), transparent 70%),
+    radial-gradient(40% 35% at 75% 95%, color-mix(in oklab, var(--login-brand) 45%, transparent), transparent 70%);
+}
+@utility login-bars {
+  background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--login-brand) 55%, transparent) 0 18%, transparent 18% 22%);
+  filter: blur(18px);
+  mask-image: linear-gradient(to top, black, transparent);
+}
