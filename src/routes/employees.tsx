@@ -1,3 +1,4 @@
+import { t, useLanguage } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { EntityPage } from "@/components/crm/EntityPage";
 import { AdminOnly } from "@/components/crm/AdminOnly";
@@ -9,39 +10,40 @@ export const Route = createFileRoute("/employees")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Қызметкерлер — Aza Market" },
-      { name: "description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
-      { property: "og:title", content: "Қызметкерлер — Aza Market" },
-      { property: "og:description", content: "Командаңызды, лауазымдарды және байланыстарды басқару." },
+      { title: t("Қызметкерлер — Aza Market") },
+      { name: "description", content: t("Командаңызды, лауазымдарды және байланыстарды басқару.") },
+      { property: "og:title", content: t("Қызметкерлер — Aza Market") },
+      { property: "og:description", content: t("Командаңызды, лауазымдарды және байланыстарды басқару.") },
     ],
   }),
   component: () => <AdminOnly><EmployeesPage /></AdminOnly>,
 });
 
 function EmployeesPage() {
+  useLanguage();
   const db = useDB();
   const positions = [...new Set(db.employees.map((e) => e.position))].sort();
   return (
     <EntityPage<Employee>
-      title="Қызметкерлер"
-      singular="Қызметкер"
+      title={t("Қызметкерлер")}
+      singular={t("Қызметкер")}
       rows={db.employees}
       idKey="employee_id"
       searchText={(e) => `${e.employee_id} ${e.full_name} ${e.position} ${e.email}`}
-      filter={{ label: "Лауазым", options: positions.map((p) => ({ value: p, label: p })), match: (r, v) => r.position === v }}
+      filter={{ label: t("Лауазым"), options: positions.map((p) => ({ value: p, label: p })), match: (r, v) => r.position === v }}
       columns={[
         { label: "ID", render: (e) => <span className="text-muted-foreground">#{e.employee_id}</span> },
-        { label: "Аты-жөні", render: (e) => <span className="font-semibold">{e.full_name}</span> },
-        { label: "Лауазым", render: (e) => e.position },
-        { label: "Эл. пошта", render: (e) => e.email },
+        { label: t("Аты-жөні"), render: (e) => <span className="font-semibold">{e.full_name}</span> },
+        { label: t("Лауазым"), render: (e) => e.position },
+        { label: t("Эл. пошта"), render: (e) => e.email },
       ]}
       fields={[
-        { key: "full_name", label: "Аты-жөні" },
-        { key: "position", label: "Лауазым" },
-        { key: "email", label: "Эл. пошта", type: "email" },
+        { key: "full_name", label: t("Аты-жөні") },
+        { key: "position", label: t("Лауазым") },
+        { key: "email", label: t("Эл. пошта"), type: "email" },
       ]}
       onSave={(v, id) => {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return "Дұрыс эл. поштаны енгізіңіз";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return t("Дұрыс эл. поштаны енгізіңіз");
         const d = getDB();
         const row = { full_name: v.full_name.trim(), position: v.position.trim(), email: v.email.trim() };
         setDB({
@@ -54,7 +56,7 @@ function EmployeesPage() {
       }}
       onDelete={(id) => {
         const d = getDB();
-        if (d.orders.some((o) => o.employee_id === id)) return "Қызметкер тапсырыстарға тағайындалған — алдымен оларды басқаға беріңіз";
+        if (d.orders.some((o) => o.employee_id === id)) return t("Қызметкер тапсырыстарға тағайындалған — алдымен оларды басқаға беріңіз");
         setDB({ ...d, employees: d.employees.filter((e) => e.employee_id !== id) });
         return null;
       }}

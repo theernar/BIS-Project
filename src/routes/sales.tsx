@@ -1,5 +1,8 @@
+import { t, useLanguage } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { closeCashRegister } from "@/lib/push.functions";
 import { Ban, CheckCircle2, Eye, LockKeyhole, Pencil, Search, Store, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/crm/AppShell";
@@ -13,11 +16,11 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useDB } from "@/lib/crm-store";
+import { refreshDB, useDB, waitForSaves } from "@/lib/crm-store";
 import { useSession } from "@/lib/session";
 import { isLowStock, money, PAYMENT_METHODS, STATUS_LABEL, payLabel, sellerName, type PaymentMethod } from "@/lib/crm-logic";
 import { changeSaleStatus, recordSale } from "@/lib/crm-actions";
-import { recordStoreClosing, recordStoreOpening } from "@/lib/expense-actions";
+import { recordStoreOpening } from "@/lib/expense-actions";
 import { almatyParts } from "@/lib/opening-logic";
 
 export const Route = createFileRoute("/sales")({
@@ -25,10 +28,10 @@ export const Route = createFileRoute("/sales")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Сатулар — Aza Market" },
-      { name: "description", content: "Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу." },
-      { property: "og:title", content: "Сатулар — Aza Market" },
-      { property: "og:description", content: "Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу." },
+      { title: t("Сатулар — Aza Market") },
+      { name: "description", content: t("Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу.") },
+      { property: "og:title", content: t("Сатулар — Aza Market") },
+      { property: "og:description", content: t("Күнделікті кассаны ашып, сатуларды тіркеу және кассаны жабу.") },
     ],
   }),
   component: SalesPage,
@@ -52,9 +55,15 @@ function loadSession(): CashSession | null {
 const empty = () => ({ product_id: "", quantity: "1", unit_price: "", payment_method: "Kaspi" as PaymentMethod });
 
 function SalesPage() {
+  useLanguage();
   const db = useDB();
   const session = useSession();
-  const [cash, setCash] = useState<CashSession | null>(() => (typeof window === "undefined" ? null : loadSession()));
+  const [cash, setCash] = useState<CashSession | null>(null);
+  const closeFn = useServerFn(closeCashRegister);
+  useEffect(() => {
+    const stored = loadSession();
+    if (stored?.sellerName === session?.full_name) setCash(stored);
+  }, [session?.full_name]);
 
   const openRegister = () => {
     if (!session) return;
@@ -63,7 +72,7 @@ function SalesPage() {
     const openingId = `${session.employee_id}-${now.getTime()}`;
     const s: CashSession = { sellerName: session.full_name, date, openingId };
     recordStoreOpening({ opening_id: openingId, employee_id: session.employee_id, full_name: session.full_name, date, time, opened_at: now.toISOString() });
-    toast.success("Касса ашылды", { description: `${session.full_name} · ${date} · ${time.slice(0, 5)}` });
+    toast.success(t("Касса ашылды"), { description: `${session.full_name} · ${date} · ${time.slice(0, 5)}` });
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(s));
     } catch {
@@ -71,8 +80,13 @@ function SalesPage() {
     }
     setCash(s);
   };
-  const closeRegister = () => {
-    if (cash?.openingId) recordStoreClosing(cash.openingId);
+  const closeRegister = async () => {
+    if (!cash?.openingId || !session?.token) throw new Error(t("Касса табылмады. Жүйеге қайта кіріңіз"));
+    if (!navigator.onLine) throw new Error(t("Интернет жоқ. Кассаны жабу үшін қайта қосылыңыз."));
+    await waitForSaves();
+    const result = await closeFn({ data: { token: session.token, openingId: cash.openingId } });
+    if (result.notification === "failed" || result.notification === "not-configured") toast.warning(t("Касса жабылды, бірақ хабарландыру жеткізілмеді."));
+    await refreshDB();
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch {
@@ -83,7 +97,7 @@ function SalesPage() {
 
   return (
     <div>
-      <PageHeader title="Сатулар" />
+      <PageHeader title={t("Сатулар")} />
       {cash ? (
         <Register db={db} cash={cash} sessionEmployeeId={session?.employee_id} onClose={closeRegister} />
       ) : (
@@ -96,6 +110,7 @@ function SalesPage() {
 /* ---------------- Welcome screen: open the daily cash register ---------------- */
 
 function Welcome({ name, onOpen }: { name: string | undefined; onOpen: () => void }) {
+  useLanguage();
   const [busy, setBusy] = useState(false);
   const click = () => {
     if (busy || !name) return; // one opening record per click
@@ -110,9 +125,9 @@ function Welcome({ name, onOpen }: { name: string | undefined; onOpen: () => voi
         <span className="grid h-20 w-20 place-items-center rounded-3xl bg-accent shadow-soft">
           <Store className="h-9 w-9 text-accent-foreground" />
         </span>
-        <p className="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">Aza Market · Касса</p>
-        <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">Қайырлы таң!</h1>
-        <p className="mt-3 max-w-md text-lg text-muted-foreground sm:text-xl">Бүгінгі жұмысыңызға сәттілік тілейміз!</p>
+        <p className="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">{t("Aza Market · Касса")}</p>
+        <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t("Қайырлы таң!")}</h1>
+        <p className="mt-3 max-w-md text-lg text-muted-foreground sm:text-xl">{t("Бүгінгі жұмысыңызға сәттілік тілейміз!")}</p>
         {name && (
           <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-border bg-background px-2 py-2 pr-5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{name[0]}</span>
@@ -120,8 +135,7 @@ function Welcome({ name, onOpen }: { name: string | undefined; onOpen: () => voi
           </div>
         )}
         <Button variant="lime" size="lg" className="mt-8 h-14 rounded-full px-10 text-base font-bold" disabled={busy || !name} onClick={click}>
-          <CheckCircle2 className="h-5 w-5" /> Кассаны ашу
-        </Button>
+          <CheckCircle2 className="h-5 w-5" />{t(" Кассаны ашу ")}</Button>
       </div>
     </div>
   );
@@ -129,13 +143,15 @@ function Welcome({ name, onOpen }: { name: string | undefined; onOpen: () => voi
 
 /* ---------------- Open cash register: sale form + history + daily summary ---------------- */
 
-function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typeof import("@/lib/crm-store").getDB>; cash: CashSession; sessionEmployeeId: number | undefined; onClose: () => void }) {
+function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typeof import("@/lib/crm-store").getDB>; cash: CashSession; sessionEmployeeId: number | undefined; onClose: () => Promise<void> }) {
+  useLanguage();
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState<number | null>(null);
   const [view, setView] = useState<number | null>(null);
   const [q, setQ] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   const product = db.products.find((p) => String(p.product_id) === form.product_id);
   const total = (Number(form.quantity) || 0) * (Number(form.unit_price) || 0);
@@ -195,7 +211,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
       ? (db.orders.find((o) => o.order_id === editId)?.employee_id ?? resolveEmployeeId())
       : resolveEmployeeId();
     if (!employee_id) {
-      toast.error("Сатушыны жүйеден табу мүмкін болмады");
+      toast.error(t("Сатушыны жүйеден табу мүмкін болмады"));
       return;
     }
     const editing = editId ? db.orders.find((o) => o.order_id === editId) : undefined;
@@ -217,7 +233,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
       toast.error(err);
       return;
     }
-    toast.success(editId ? `#${editId} сату жаңартылды` : "Сату сақталды", { description: `${form.quantity} × ${product?.name} — ${money(total)}` });
+    toast.success(editId ? `#${editId}${t(" сату жаңартылды")}` : t("Сату сақталды"), { description: `${form.quantity} × ${product?.name} — ${money(total)}` });
     setEditId(null);
     setForm(empty());
   };
@@ -232,16 +248,21 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
   };
 
   const changeStatus = (id: number, s: "Cancelled" | "Refunded") => {
-    if (!confirm(`#${id} сатуын ${s === "Cancelled" ? "болдырмау" : "қайтару"} керек пе? Қор қалпына келтіріледі.`)) return;
+    if (!confirm(`#${id}${t(" сатуын ")}${s === "Cancelled" ? "болдырмау" : "қайтару"}${t(" керек пе? Қор қалпына келтіріледі.")}`)) return;
     const err = changeSaleStatus(id, s);
     if (err) toast.error(err);
-    else toast.success(`#${id} сату: ${STATUS_LABEL[s].toLowerCase()} — қор қалпына келтірілді`);
+    else toast.success(`#${id}${t(" сату: ")}${STATUS_LABEL[s].toLowerCase()}${t(" — қор қалпына келтірілді")}`);
   };
 
-  const closeCash = () => {
+  const closeCash = async () => {
+    if (closing) return;
+    setClosing(true);
     setConfirmClose(false);
-    onClose();
-    toast.success("Касса жабылды", { description: `Бүгінгі жалпы сатылым: ${money(summary.total)} — барлық сатулар сақталды.` });
+    try {
+      await onClose();
+      toast.success(t("Касса жабылды"));
+    } catch (err) { toast.error(t(err instanceof Error ? err.message : "Кассаны жабу мүмкін болмады.")); }
+    finally { setClosing(false); }
   };
 
   const viewed = rows.find((r) => r.o.order_id === view);
@@ -253,46 +274,46 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card"><Store className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{cash.sellerName}</p>
-          <p className="text-xs text-muted-foreground">Касса ашық · {cash.date}</p>
+          <p className="text-xs text-muted-foreground">{t("Касса ашық · ")}{cash.date}</p>
         </div>
-        <Pill tone="accent">Касса ашық</Pill>
+        <Pill tone="accent">{t("Касса ашық")}</Pill>
       </div>
 
       {/* Sale registration form */}
       <section className="mb-8 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">{editId ? `#${editId} сатуын өңдеу` : "Сатуды тіркеу"}</h2>
+          <h2 className="text-lg font-bold">{editId ? `#${editId}${t(" сатуын өңдеу")}` : t("Сатуды тіркеу")}</h2>
           {editId && (
-            <Button variant="ghost" size="sm" onClick={() => { setEditId(null); setForm(empty()); }}><X className="h-4 w-4" /> Өңдеуді тоқтату</Button>
+            <Button variant="ghost" size="sm" onClick={() => { setEditId(null); setForm(empty()); }}><X className="h-4 w-4" />{t(" Өңдеуді тоқтату")}</Button>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <F label="Сатылған тауар">
+          <F label={t("Сатылған тауар")}>
             <Select value={form.product_id} onValueChange={(v) => set("product_id", v)}>
-              <SelectTrigger aria-label="Сатылған тауар">
-                <SelectValue placeholder="Тауарды таңдаңыз…" />
+              <SelectTrigger aria-label={t("Сатылған тауар")}>
+                <SelectValue placeholder={t("Тауарды таңдаңыз…")} />
               </SelectTrigger>
               <SelectContent>
                 {db.products.map((p) => (
                   <SelectItem key={p.product_id} value={String(p.product_id)} disabled={p.stock_qty === 0}>
-                    {p.name} — қоймада {p.stock_qty}
+                    {p.name}{t(" — қоймада ")}{p.stock_qty}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {product && (
               <span className={`text-xs ${isLowStock(product) ? "text-warning-foreground" : "text-muted-foreground"}`}>
-                {product.stock_qty} дана бар{isLowStock(product) ? " · қоры аз" : ""}
+                {product.stock_qty}{t(" дана бар")}{isLowStock(product) ? t(" · қоры аз") : ""}
               </span>
             )}
           </F>
-          <F label="Сатылған саны">
+          <F label={t("Сатылған саны")}>
             <Input type="number" min={1} step={1} className="h-10 rounded-full bg-card px-4" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
           </F>
-          <F label="Сату бағасы (бір данасы, ₸)">
+          <F label={t("Сату бағасы (бір данасы, ₸)")}>
             <Input type="number" min={0} step={1} className="h-10 rounded-full bg-card px-4" value={form.unit_price} onChange={(e) => set("unit_price", e.target.value)} />
           </F>
-          <F label="Төлем әдісі">
+          <F label={t("Төлем әдісі")}>
             <div className="flex flex-wrap gap-1.5">
               {PAYMENT_METHODS.map((m) => (
                 <Button key={m} type="button" variant="ghost" onClick={() => set("payment_method", m)}
@@ -304,22 +325,22 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
           </F>
           <div className="flex flex-col justify-end gap-2">
             <div className="flex items-baseline justify-between rounded-2xl bg-banner px-4 py-2">
-              <span className="text-xs font-medium">Барлығы</span>
+              <span className="text-xs font-medium">{t("Барлығы")}</span>
               <span className="text-lg font-extrabold">{money(total)}</span>
             </div>
           </div>
         </div>
         <Button variant="lime" size="lg" className="mt-5 w-full sm:w-auto" disabled={saving} onClick={submit}>
-          <CheckCircle2 className="h-4 w-4" /> {editId ? "Өзгерістерді сақтау" : "Сақтау"}
+          <CheckCircle2 className="h-4 w-4" /> {editId ? t("Өзгерістерді сақтау") : t("Сақтау")}
         </Button>
       </section>
 
       {/* Sales history */}
-      <h2 className="mb-3 text-lg font-bold">Сату тарихы</h2>
+      <h2 className="mb-3 text-lg font-bold">{t("Сату тарихы")}</h2>
       <div className="mb-4">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тауар, сатушы бойынша іздеу…" className="h-10 rounded-full bg-card pl-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Тауар, сатушы бойынша іздеу…")} className="h-10 rounded-full bg-card pl-10" />
         </div>
       </div>
 
@@ -328,7 +349,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                {["Сату ID", "Күні", "Тауар", "Саны", "Сатушы", "Бірлік бағасы", "Барлығы", "Төлем", "Мәртебе", ""].map((h) => (
+                {[t("Сату ID"), t("Күні"), t("Тауар"), t("Саны"), t("Сатушы"), t("Бірлік бағасы"), t("Барлығы"), t("Төлем"), t("Мәртебе"), ""].map((h) => (
                   <th key={h} className="whitespace-nowrap px-4 py-3 font-semibold">{h}</th>
                 ))}
               </tr>
@@ -344,7 +365,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
                   <td className="whitespace-nowrap px-4 py-3">{money(r.i.unit_price)}</td>
                   <td className="whitespace-nowrap px-4 py-3 font-bold">{money(r.i.quantity * r.i.unit_price)}</td>
                   <td className="px-4 py-3"><Pill>{payLabel(r.o.payment_method)}</Pill></td>
-                  <td className="px-4 py-3"><Pill tone={statusTone[r.o.status]}>{STATUS_LABEL[r.o.status]}</Pill></td>
+                  <td className="px-4 py-3"><Pill tone={statusTone[r.o.status]}>{t(STATUS_LABEL[r.o.status])}</Pill></td>
                   <td className="px-4 py-3"><Actions status={r.o.status} onView={() => setView(r.o.order_id)} onEdit={() => startEdit(r.o.order_id)} onStatus={(s) => changeStatus(r.o.order_id, s)} /></td>
                 </tr>
               ))}
@@ -356,7 +377,7 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
             <div key={r.i.order_item_id} className="space-y-1.5 p-4 text-sm">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <p className="truncate font-semibold">#{r.o.order_id} · {r.product} × {r.i.quantity}</p>
-                <Pill tone={statusTone[r.o.status]}>{STATUS_LABEL[r.o.status]}</Pill>
+                <Pill tone={statusTone[r.o.status]}>{t(STATUS_LABEL[r.o.status])}</Pill>
               </div>
               <p className="truncate text-muted-foreground">{r.o.order_date} · {r.seller}</p>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -366,14 +387,14 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
             </div>
           ))}
         </div>
-        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Бұл күнге сатулар табылмады.</p>}
+        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">{t("Бұл күнге сатулар табылмады.")}</p>}
       </div>
 
       {/* Daily summary + close register */}
       <section className="mt-8 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">Бүгінгі жалпы сатылым</p>
+            <p className="text-sm text-muted-foreground">{t("Бүгінгі жалпы сатылым")}</p>
             <p className="mt-1 truncate text-3xl font-extrabold tracking-tight" data-testid="daily-total">{money(summary.total)}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {PAYMENT_METHODS.map((m) => (
@@ -383,22 +404,21 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
               ))}
             </div>
           </div>
-          <Button variant="lime" size="lg" className="w-full shrink-0 rounded-full lg:w-auto" onClick={() => setConfirmClose(true)}>
-            <LockKeyhole className="h-4 w-4" /> Сатылымдарды сақтап, кассаны жабу
-          </Button>
+          <Button variant="lime" size="lg" disabled={closing} className="h-auto min-h-11 w-full shrink-0 whitespace-normal rounded-full lg:w-auto" onClick={() => setConfirmClose(true)}>
+            <LockKeyhole className="h-4 w-4" />{t(" Сатылымдарды сақтап, кассаны жабу ")}</Button>
         </div>
       </section>
 
       {/* Sale details dialog */}
       <Dialog open={view !== null} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent className="rounded-3xl">
-          <DialogHeader><DialogTitle>Сату #{view}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t("Сату #")}{view}</DialogTitle></DialogHeader>
           {viewed && (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
               {[
-                ["Күні", viewed.o.order_date], ["Мәртебе", STATUS_LABEL[viewed.o.status]], ["Тауар", viewed.product], ["Саны", viewed.i.quantity],
-                ["Сатушы", viewed.seller], ["Бірлік бағасы", money(viewed.i.unit_price)],
-                ["Төлем", payLabel(viewed.o.payment_method)], ["Жалпы сома", money(viewed.o.total_amount)],
+                [t("Күні"), viewed.o.order_date], [t("Мәртебе"), STATUS_LABEL[viewed.o.status]], [t("Тауар"), viewed.product], [t("Саны"), viewed.i.quantity],
+                [t("Сатушы"), viewed.seller], [t("Бірлік бағасы"), money(viewed.i.unit_price)],
+                [t("Төлем"), payLabel(viewed.o.payment_method)], [t("Жалпы сома"), money(viewed.o.total_amount)],
               ].map(([k, v]) => (
                 <div key={String(k)}><dt className="text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></div>
               ))}
@@ -411,15 +431,12 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
       <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Кассаны жабу керек пе?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Бүгінгі жалпы сатылым: <b>{money(summary.total)}</b> ({PAYMENT_METHODS.map((m) => `${payLabel(m)}: ${money(summary.byMethod.get(m) ?? 0)}`).join(" · ")}).
-              Барлық сатулар сақталып, сату тарихында қалады.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("Кассаны жабу керек пе?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t(" Бүгінгі жалпы сатылым: ")}<b>{money(summary.total)}</b> ({PAYMENT_METHODS.map((m) => `${payLabel(m)}: ${money(summary.byMethod.get(m) ?? 0)}`).join(" · ")}{t("). Барлық сатулар сақталып, сату тарихында қалады. ")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Бас тарту</AlertDialogCancel>
-            <AlertDialogAction className="rounded-full" onClick={closeCash}>Иә, кассаны жабу</AlertDialogAction>
+            <AlertDialogCancel className="rounded-full">{t("Бас тарту")}</AlertDialogCancel>
+            <AlertDialogAction className="rounded-full" onClick={closeCash}>{t("Иә, кассаны жабу")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -428,19 +445,21 @@ function Register({ db, cash, sessionEmployeeId, onClose }: { db: ReturnType<typ
 }
 
 function F({ label, children }: { label: string; children: React.ReactNode }) {
+  useLanguage();
   return <div className="grid content-start gap-1.5"><Label>{label}</Label>{children}</div>;
 }
 
 function Actions({ status, onView, onEdit, onStatus }: { status: string; onView: () => void; onEdit: () => void; onStatus: (s: "Cancelled" | "Refunded") => void }) {
+  useLanguage();
   const paid = status === "Paid";
   return (
     <div className="flex justify-end gap-0.5">
-      <Button size="icon" variant="ghost" className="rounded-full" aria-label="Қарау" onClick={onView}><Eye className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("Қарау")} onClick={onView}><Eye className="h-4 w-4" /></Button>
       {paid && (
         <>
-          <Button size="icon" variant="ghost" className="rounded-full" aria-label="Өңдеу" onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
-          <Button size="icon" variant="ghost" className="rounded-full" aria-label="Қайтару" title="Қайтару" onClick={() => onStatus("Refunded")}><Undo2 className="h-4 w-4" /></Button>
-          <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" aria-label="Сатуды болдырмау" title="Болдырмау" onClick={() => onStatus("Cancelled")}><Ban className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("Өңдеу")} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("Қайтару")} title={t("Қайтару")} onClick={() => onStatus("Refunded")}><Undo2 className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" aria-label={t("Сатуды болдырмау")} title={t("Болдырмау")} onClick={() => onStatus("Cancelled")}><Ban className="h-4 w-4" /></Button>
         </>
       )}
     </div>

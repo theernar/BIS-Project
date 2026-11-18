@@ -1,3 +1,4 @@
+import { t } from "./i18n-core";
 import { getDB, setDB } from "./crm-store";
 import { offlineSaleError } from "./pwa-policy";
 import { completeSale, nextId, setOrderStatus, type OrderStatus, type PaymentMethod, type SaleInput } from "./crm-logic";
@@ -6,7 +7,7 @@ export function saveOrder(v: { order_date: string; status: OrderStatus; customer
   const offline = offlineSaleError();
   if (offline) return offline;
   let d = getDB();
-  if (!d.employees.some((e) => e.employee_id === v.employee_id)) return "Бар қызметкерді таңдаңыз";
+  if (!d.employees.some((e) => e.employee_id === v.employee_id)) return t("Бар қызметкерді таңдаңыз");
   const orderId = id ?? nextId(d.orders, "order_id");
   const base = { order_date: v.order_date, customer_id: v.customer_id ?? d.orders.find((o) => o.order_id === id)?.customer_id ?? 0, employee_id: v.employee_id, payment_method: v.payment_method };
   d = id
@@ -14,7 +15,7 @@ export function saveOrder(v: { order_date: string; status: OrderStatus; customer
     : { ...d, orders: [...d.orders, { order_id: orderId, status: "New" as const, total_amount: 0, ...base }] };
   const r = setOrderStatus(d, orderId, v.status);
   if ("error" in r) {
-    if (!id) return "Төленген сатуды «Сатулар» бөлімінде тіркеңіз";
+    if (!id) return t("Төленген сатуды «Сатулар» бөлімінде тіркеңіз");
     return r.error;
   }
   setDB(r.db);

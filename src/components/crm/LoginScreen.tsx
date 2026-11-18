@@ -1,3 +1,4 @@
+import { t, useLanguage } from "@/lib/i18n";
 import { useState } from "react";
 import { ArrowLeft, Check, Loader2, LogIn, ShieldCheck, ShoppingBag, Store, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,6 +9,7 @@ import devices from "@/assets/login-devices.png";
 type Role = "seller" | "admin";
 
 export function LoginScreen() {
+  useLanguage();
   const login = useServerFn(loginSeller);
   const [role, setRole] = useState<Role>("seller");
   const [id, setId] = useState("");
@@ -16,7 +18,7 @@ export function LoginScreen() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id.trim()) return setErr("Жеке ID-ді енгізіңіз");
+    if (!id.trim()) return setErr(t("Жеке ID-ді енгізіңіз"));
     setBusy(true);
     setErr("");
     try {
@@ -24,15 +26,15 @@ export function LoginScreen() {
       if (r.ok) setSession(r.seller);
       else setErr(r.error);
     } catch {
-      setErr("Серверге қосылу мүмкін болмады. Қайталап көріңіз.");
+      setErr(t("Серверге қосылу мүмкін болмады. Қайталап көріңіз."));
     } finally {
       setBusy(false);
     }
   };
 
   const roles = [
-    { key: "seller" as const, icon: Store, title: "Сатушы", desc: "Сатылымдар мен тауарларды басқару" },
-    { key: "admin" as const, icon: ShieldCheck, title: "Администратор", desc: "Жүйені толық басқару" },
+    { key: "seller" as const, icon: Store, title: t("Сатушы"), desc: t("Сатылымдар мен тауарларды басқару") },
+    { key: "admin" as const, icon: ShieldCheck, title: t("Администратор"), desc: t("Жүйені толық басқару") },
   ];
 
   return (
@@ -51,22 +53,20 @@ export function LoginScreen() {
             </span>
             <div>
               <p className="text-[2rem] font-bold leading-none tracking-tight">Aza <span className="text-login-brand">Market</span></p>
-              <p className="mt-1.5 text-sm text-muted-foreground">Телефон аксессуарлары</p>
+              <p className="mt-1.5 text-sm text-muted-foreground">{t("Телефон аксессуарлары")}</p>
             </div>
           </div>
-          <h1 className="mt-9 text-[2.15rem] font-bold leading-[1.2] tracking-tight">Сәлем! Жұмысқа қош келдіңіз. 💚</h1>
-          <p className="mt-6 border-l-[3px] border-login-brand pl-4 text-[0.95rem] leading-relaxed text-muted-foreground">
-            Бүгінгі сатылымыңыз <b className="font-bold text-foreground">50 000 ₸</b>-ден асса — бізден <b className="font-bold text-foreground">арнайы бонус</b>, ал <b className="font-bold text-foreground">70 000 ₸</b>-ден асса — бонуспен бірге дәмді кешкі ас та бізден!
-          </p>
+          <h1 className="mt-9 text-[2.15rem] font-bold leading-[1.2] tracking-tight">{t("Сәлем! Жұмысқа қош келдіңіз. 💚")}</h1>
+          <p className="mt-6 border-l-[3px] border-login-brand pl-4 text-[0.95rem] leading-relaxed text-muted-foreground">{t(" Бүгінгі сатылымыңыз ")}<b className="font-bold text-foreground">50 000 ₸</b>{t("-ден асса — бізден ")}<b className="font-bold text-foreground">{t("арнайы бонус")}</b>{t(", ал ")}<b className="font-bold text-foreground">70 000 ₸</b>{t("-ден асса — бонуспен бірге дәмді кешкі ас та бізден! ")}</p>
           <div className="relative mt-6 flex flex-1 items-end justify-center">
             <div aria-hidden className="login-wave absolute -bottom-10 -left-20 h-28 w-[130%] -rotate-[8deg] rounded-[50%] opacity-80" />
-            <img src={devices} alt="Телефон, құлаққап және зарядтағыш" width={1024} height={1024} className="relative -mb-2 w-[78%] max-w-[22rem] drop-shadow-xl" />
+            <img src={devices} alt={t("Телефон, құлаққап және зарядтағыш")} width={1024} height={1024} className="relative -mb-2 w-[78%] max-w-[22rem] drop-shadow-xl" />
           </div>
         </section>
 
         <form onSubmit={submit} className="flex flex-col px-8 py-10 sm:px-12">
-          <h2 className="text-[2.35rem] font-bold leading-tight tracking-tight">Қош келдіңіз!</h2>
-          <p className="mt-2 text-[1.05rem] text-muted-foreground">Жүйеге кіру үшін өз рөліңізді таңдаңыз</p>
+          <h2 className="text-[2.35rem] font-bold leading-tight tracking-tight">{t("Қош келдіңіз!")}</h2>
+          <p className="mt-2 text-[1.05rem] text-muted-foreground">{t("Жүйеге кіру үшін өз рөліңізді таңдаңыз")}</p>
 
           <div className="mt-7 grid grid-cols-2 gap-4" role="radiogroup">
             {roles.map((r) => {
@@ -83,28 +83,25 @@ export function LoginScreen() {
             })}
           </div>
 
-          <label htmlFor="sid" className="mt-7 text-base font-bold">Жеке ID</label>
+          <label htmlFor="sid" className="mt-7 text-base font-bold">{t("Жеке ID")}</label>
           <div className="relative mt-3">
             <User className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 fill-muted-foreground text-muted-foreground" />
-            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="Мысалы, 24B000000" autoFocus autoComplete="username" aria-invalid={!!err}
+            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder={t("Мысалы, 24B000000")} autoFocus autoComplete="username" aria-invalid={!!err}
               className="h-[3.25rem] w-full rounded-full border border-input bg-card pl-12 pr-4 text-base outline-none placeholder:text-muted-foreground focus:border-login-brand" />
           </div>
           {err && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{err}</p>}
 
           <button type="submit" disabled={busy} className="mt-6 inline-flex h-[3.25rem] w-full items-center justify-center gap-3 rounded-full bg-login-brand text-lg font-semibold text-login-brand-foreground shadow-md transition hover:opacity-90 disabled:opacity-60">
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />} Жүйеге кіру
-          </button>
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{t(" Жүйеге кіру ")}</button>
 
           <div className="mt-7 flex items-center gap-4">
             <span className="h-px flex-1 bg-border" />
             <button type="button" onClick={() => { setRole("seller"); setId(""); setErr(""); }} className="inline-flex items-center gap-2 text-base font-semibold text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="h-5 w-5" /> Артқа
-            </button>
+              <ArrowLeft className="h-5 w-5" />{t(" Артқа ")}</button>
             <span className="h-px flex-1 bg-border" />
           </div>
           <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 fill-muted-foreground text-card" /> Қауіпсіздік — біздің басымдылығымыз
-          </p>
+            <ShieldCheck className="h-4 w-4 fill-muted-foreground text-card" />{t(" Қауіпсіздік — біздің басымдылығымыз ")}</p>
         </form>
       </div>
     </div>

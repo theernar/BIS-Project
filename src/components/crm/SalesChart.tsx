@@ -1,3 +1,4 @@
+import { t, useLanguage, getLanguage } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { Area, Bar, LabelList, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,8 @@ import { dailySeries, money, orderTotal, type DB } from "@/lib/crm-logic";
 
 type View = "daily" | "weekly" | "monthly";
 
-export function SalesChart({ db, month, employeeId, title = "Сату түсімі", chartType = "line" }: { db: DB; month: string; employeeId?: number; title?: string; chartType?: "line" | "bar" }) {
+export function SalesChart({ db, month, employeeId, title = t("Сату түсімі"), chartType = "line" }: { db: DB; month: string; employeeId?: number; title?: string; chartType?: "line" | "bar" }) {
+  const language = useLanguage();
   const [view, setView] = useState<View>("daily");
   const data = useMemo(() => {
     if (view === "daily") return dailySeries(db, month, employeeId).map((d) => ({ label: String(d.day), tip: d.date, amount: d.amount }));
@@ -14,7 +16,7 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
       const weeks: { label: string; tip: string; amount: number }[] = [];
       for (let i = 0; i < days.length; i += 7) {
         const chunk = days.slice(i, i + 7);
-        weeks.push({ label: `${weeks.length + 1}-апта`, tip: `${chunk[0]?.date ?? ""} – ${chunk[chunk.length - 1]?.date ?? ""}`, amount: chunk.reduce((s, d) => s + d.amount, 0) });
+        weeks.push({ label: `${weeks.length + 1}${t("-апта")}`, tip: `${chunk[0]?.date ?? ""} – ${chunk[chunk.length - 1]?.date ?? ""}`, amount: chunk.reduce((s, d) => s + d.amount, 0) });
       }
       return weeks;
     }
@@ -24,9 +26,9 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
       const amount = db.orders
         .filter((o) => o.status === "Paid" && o.order_date.startsWith(m) && (employeeId === undefined || o.employee_id === employeeId))
         .reduce((s, o) => s + orderTotal(db, o.order_id), 0);
-      return { label: new Date(y, i, 1).toLocaleString("kk", { month: "short" }), tip: m, amount };
+      return { label: new Date(y, i, 1).toLocaleString(getLanguage(), { month: "short" }), tip: m, amount };
     });
-  }, [db, month, employeeId, view]);
+  }, [db, month, employeeId, view, language]);
 
   const withDelta = data.map((d, i) => ({ ...d, delta: i === 0 ? 0 : d.amount - (data[i - 1]?.amount ?? 0) }));
 
@@ -37,7 +39,7 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
         <div className="flex rounded-full border border-border bg-muted p-1 text-sm">
           {(["daily", "weekly", "monthly"] as View[]).map((v) => (
             <Button variant="ghost" size="sm" aria-pressed={view === v} key={v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 font-medium capitalize ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {{ daily: "Күндік", weekly: "Апталық", monthly: "Айлық" }[v]}
+              {{ daily: t("Күндік"), weekly: t("Апталық"), monthly: t("Айлық") }[v]}
             </Button>
           ))}
         </div>
@@ -53,7 +55,7 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
             <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" interval="preserveStartEnd" />
-            <YAxis tickLine={false} axisLine={false} fontSize={12} width={56} stroke="var(--color-muted-foreground)" tickFormatter={(v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)} млн` : v >= 1e3 ? `${Math.round(v / 1e3)} мың` : v)} />
+            <YAxis tickLine={false} axisLine={false} fontSize={12} width={56} stroke="var(--color-muted-foreground)" tickFormatter={(v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}${t(" млн")}` : v >= 1e3 ? `${Math.round(v / 1e3)}${t(" мың")}` : v)} />
             <Tooltip
               cursor={{ stroke: "var(--color-border)" }}
               content={({ active, payload }) => {
@@ -69,8 +71,8 @@ export function SalesChart({ db, month, employeeId, title = "Сату түсім
                 );
               }}
             />
-            {chartType === "bar" ? <Bar dataKey="amount" name="Түсім" fill="var(--color-chart-2)" radius={[4, 4, 0, 0]} maxBarSize={44}>
-              <LabelList dataKey="amount" position="top" fill="var(--color-muted-foreground)" fontSize={10} formatter={(value: unknown) => typeof value === "number" && value > 0 ? (value >= 1e6 ? `${(value / 1e6).toFixed(1)} млн` : value >= 1e3 ? `${Math.round(value / 1e3)} мың` : String(value)) : ""} />
+            {chartType === "bar" ? <Bar dataKey="amount" name={t("Түсім")} fill="var(--color-chart-2)" radius={[4, 4, 0, 0]} maxBarSize={44}>
+              <LabelList dataKey="amount" position="top" fill="var(--color-muted-foreground)" fontSize={10} formatter={(value: unknown) => typeof value === "number" && value > 0 ? (value >= 1e6 ? `${(value / 1e6).toFixed(1)}${t(" млн")}` : value >= 1e3 ? `${Math.round(value / 1e3)}${t(" мың")}` : String(value)) : ""} />
             </Bar> : <>
             <Area type="monotone" dataKey="amount" stroke="none" fill="url(#salesFill)" />
             <Line

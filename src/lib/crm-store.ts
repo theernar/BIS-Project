@@ -1,3 +1,4 @@
+import { t } from "./i18n-core";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { withTotals, type DB } from "./crm-logic";
@@ -13,6 +14,12 @@ let state: DB = EMPTY;
 let loaded = false;
 let hadLocalData = false;
 let pending = 0;
+const saves = new Set<Promise<unknown>>();
+let saveFailed = false;
+export async function waitForSaves() {
+  await Promise.all([...saves]);
+  if (saveFailed) throw new Error(t("Сатулар сақталмады. Кассаны жаппас бұрын бетті жаңартып, сатуларды тексеріңіз."));
+}
 const listeners = new Set<() => void>();
 
 /** Collections mirrored to Supabase tables, with their primary key. */
@@ -94,7 +101,7 @@ export function getDB() {
 export function setDB(next: DB) {
   load();
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    toast.error("Интернет жоқ. Өзгерістер сақталмады — қосылғаннан кейін қайталаңыз.");
+    toast.error(t("Интернет жоқ. Өзгерістер сақталмады — қосылғаннан кейін қайталаңыз."));
     return;
   }
   const prev = state;
@@ -104,11 +111,13 @@ export function setDB(next: DB) {
   const changes = diffDB(prev, after);
   if (!token || !Object.keys(changes).length) return;
   pending++;
-  pushChanges({ data: { token, changes: changes as never } })
+  const request = pushChanges({ data: { token, changes: changes as never } })
     .catch((e: unknown) => {
-      toast.error("Supabase-ке сақталмады: " + (e instanceof Error ? e.message : "қате"));
+      saveFailed = true;
+      toast.error(t("Supabase-ке сақталмады: ") + (e instanceof Error ? e.message : t("қате")));
     })
-    .finally(() => { pending--; if (!pending) void refreshDB(); });
+    .finally(() => { saves.delete(request); pending--; if (!pending) void refreshDB(); });
+  saves.add(request);
 }
 
 /** Replaces local records with the current Supabase data (skipped while saves are in flight). */

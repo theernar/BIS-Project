@@ -1,3 +1,4 @@
+import { t } from "./i18n-core";
 import { localDate, monthStats, nextId, orderTotal, type DB, type Defect } from "./crm-logic";
 
 export type Expense = { expense_id: number; title: string; description: string; category: string; amount: number; expense_date: string };
@@ -32,10 +33,10 @@ export function availableMonths(db: DB): string[] {
 export const expensesTotal = (rows: Expense[]) => rows.reduce((s, e) => s + e.amount, 0);
 
 export function validateExpense(v: Omit<Expense, "expense_id">): string | null {
-  if (!v.title.trim()) return "Шығын атауын енгізіңіз";
-  if (!v.category) return "Санатты таңдаңыз";
-  if (!Number.isFinite(v.amount) || v.amount <= 0) return "Сома оң сан болуы керек";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.expense_date)) return "Күнді таңдаңыз";
+  if (!v.title.trim()) return t("Шығын атауын енгізіңіз");
+  if (!v.category) return t("Санатты таңдаңыз");
+  if (!Number.isFinite(v.amount) || v.amount <= 0) return t("Сома оң сан болуы керек");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.expense_date)) return t("Күнді таңдаңыз");
   return null;
 }
 

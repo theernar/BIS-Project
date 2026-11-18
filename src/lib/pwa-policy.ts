@@ -1,3 +1,4 @@
+import { t } from "./i18n-core";
 export const OFFLINE_SALE_ERROR = "Сіз желіден тыссыз. Сатуды аяқтау не өзгерту үшін қайта қосылыңыз. Ештеңе кезекке қойылған жоқ.";
 
 export function isPreviewHost(hostname: string) {
@@ -12,5 +13,5 @@ export function allowServiceWorker(production: boolean, hostname: string, framed
 }
 
 export function offlineSaleError(): string | null {
-  return typeof navigator !== "undefined" && !navigator.onLine ? OFFLINE_SALE_ERROR : null;
+  return typeof navigator !== "undefined" && !navigator.onLine ? t(OFFLINE_SALE_ERROR) : null;
 }

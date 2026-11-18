@@ -1,3 +1,4 @@
+import { t, useLanguage } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -18,23 +19,21 @@ import { LoginScreen } from "@/components/crm/LoginScreen";
 import { useSession } from "@/lib/session";
 import { PwaControls } from "@/components/crm/PwaControls";
 import { startSync } from "@/lib/crm-store";
+import { LanguageProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
+  useLanguage();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Бет табылмады</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Сіз іздеген бет жоқ немесе басқа жерге ауыстырылған.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("Бет табылмады")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t(" Сіз іздеген бет жоқ немесе басқа жерге ауыстырылған. ")}</p>
         <div className="mt-6">
           <Link
             to="/dashboard"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Шолуға оралу
-          </Link>
+          >{t(" Шолуға оралу ")}</Link>
         </div>
       </div>
     </div>
@@ -42,6 +41,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  useLanguage();
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -51,12 +51,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Бет жүктелмеді
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Бізде қате орын алды. Бетті жаңартып көріңіз немесе шолуға оралыңыз.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t(" Бет жүктелмеді ")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t(" Бізде қате орын алды. Бетті жаңартып көріңіз немесе шолуға оралыңыз. ")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -64,15 +60,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               reset();
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Қайталау
-          </button>
+          >{t(" Қайталау ")}</button>
           <a
             href="/dashboard"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Шолуға оралу
-          </a>
+          >{t(" Шолуға оралу ")}</a>
         </div>
       </div>
     </div>
@@ -85,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Aza Market" },
-      { name: "description", content: "Сатулар, тауарлар және қойма үшін жеңіл CRM және ERP." },
+      { name: "description", content: t("Сатулар, тауарлар және қойма үшін жеңіл CRM және ERP.") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#161b15" },
@@ -111,6 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  useLanguage();
   return (
     <html lang="kk">
       <head>
@@ -125,6 +118,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useLanguage();
   const { queryClient } = Route.useRouteContext();
   const session = useSession();
   const token = session?.token;
@@ -132,6 +126,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
       <PwaControls />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {session === undefined ? (
@@ -144,6 +139,7 @@ function RootComponent() {
         <LoginScreen />
       )}
       <Toaster richColors position="top-center" />
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }

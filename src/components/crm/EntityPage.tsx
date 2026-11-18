@@ -1,3 +1,4 @@
+import { t, useLanguage } from "@/lib/i18n";
 import { useMemo, useState, type ReactNode } from "react";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ export const selectCls =
   "h-9 w-full rounded-full border border-input bg-card px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
 export function EntityPage<T>(p: Props<T>) {
+  useLanguage();
   const [q, setQ] = useState("");
   const [fv, setFv] = useState("all");
   const [editing, setEditing] = useState<{ id?: number; form: Record<string, string> } | null>(null);
@@ -67,7 +69,7 @@ export function EntityPage<T>(p: Props<T>) {
   const save = () => {
     if (!editing) return;
     const missing = p.fields.find((f) => !editing.form[f.key]?.trim());
-    if (missing) { toast.error(`«${missing.label}» өрісі міндетті`); return; }
+    if (missing) { toast.error(`«${missing.label}${t("» өрісі міндетті")}`); return; }
     const err = p.onSave(editing.form, editing.id);
     if (err) { toast.error(err); return; }
     toast.success(`${p.singular}: ${editing.id ? "жаңартылды" : "қосылды"}`);
@@ -76,10 +78,10 @@ export function EntityPage<T>(p: Props<T>) {
 
   const del = (r: T) => {
     const id = Number(r[p.idKey]);
-    if (!confirm(`${p.singular} #${id} жою керек пе?`)) return;
+    if (!confirm(`${p.singular} #${id}${t(" жою керек пе?")}`)) return;
     const err = p.onDelete(id);
     if (err) toast.error(err);
-    else toast.success(`${p.singular}: жойылды`);
+    else toast.success(`${p.singular}${t(": жойылды")}`);
   };
 
   const set = (k: string, v: string) =>
@@ -95,19 +97,18 @@ export function EntityPage<T>(p: Props<T>) {
         title={p.title}
         action={
           <Button variant="lime" size="lg" className="rounded-full" onClick={openNew}>
-            <Plus className="h-4 w-4" /> Қосу
-          </Button>
+            <Plus className="h-4 w-4" />{t(" Қосу ")}</Button>
         }
       />
       {p.banner}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Іздеу…" className="h-10 rounded-full bg-card pl-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Іздеу…")} className="h-10 rounded-full bg-card pl-10" />
         </div>
         {p.filter && (
           <div className="flex flex-wrap gap-2">
-            {[{ value: "all", label: "Барлығы" }, ...p.filter.options].map((o) => (
+            {[{ value: "all", label: t("Барлығы") }, ...p.filter.options].map((o) => (
               <button
                 key={o.value}
                 onClick={() => setFv(o.value)}
@@ -128,7 +129,7 @@ export function EntityPage<T>(p: Props<T>) {
               {p.columns.map((c) => (
                 <th key={c.label} className={`px-5 py-3 font-semibold ${c.className ?? ""}`}>{c.label}</th>
               ))}
-              <th className="px-5 py-3 text-right font-semibold">Әрекеттер</th>
+              <th className="px-5 py-3 text-right font-semibold">{t("Әрекеттер")}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,13 +159,13 @@ export function EntityPage<T>(p: Props<T>) {
             </div>
           ))}
         </div>
-        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">Ештеңе табылмады.</p>}
+        {visible.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">{t("Ештеңе табылмады.")}</p>}
       </div>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="rounded-3xl">
           <DialogHeader>
-            <DialogTitle>{editing?.id ? `Өңдеу: ${p.singular} #${editing.id}` : `Жаңа: ${p.singular.toLowerCase()}`}</DialogTitle>
+            <DialogTitle>{editing?.id ? `${t("Өңдеу: ")}${p.singular} #${editing.id}` : `${t("Жаңа: ")}${p.singular.toLowerCase()}`}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             {p.fields.map((f) => (
@@ -172,7 +173,7 @@ export function EntityPage<T>(p: Props<T>) {
                 <Label htmlFor={f.key}>{f.label}</Label>
                 {f.type === "select" ? (
                   <Select value={editing?.form[f.key] ?? ""} onValueChange={(v) => set(f.key, v)}>
-                    <SelectTrigger aria-label={f.label}><SelectValue placeholder="Таңдаңыз…" /></SelectTrigger>
+                    <SelectTrigger aria-label={f.label}><SelectValue placeholder={t("Таңдаңыз…")} /></SelectTrigger>
                     <SelectContent>
                       {f.options?.map((o) => (
                         <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -188,8 +189,8 @@ export function EntityPage<T>(p: Props<T>) {
             ))}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setEditing(null)}>Бас тарту</Button>
-            <Button variant="lime" onClick={save}>Сақтау</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>{t("Бас тарту")}</Button>
+            <Button variant="lime" onClick={save}>{t("Сақтау")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -198,16 +199,18 @@ export function EntityPage<T>(p: Props<T>) {
 }
 
 function RowActions({ onEdit, onDelete, extra }: { onEdit: () => void; onDelete: () => void; extra?: ReactNode }) {
+  useLanguage();
   return (
     <div className="flex items-center justify-end gap-1">
       {extra}
-      <Button size="icon" variant="ghost" className="rounded-full" onClick={onEdit} aria-label="Өңдеу"><Pencil className="h-4 w-4" /></Button>
-      <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" onClick={onDelete} aria-label="Жою"><Trash2 className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="rounded-full" onClick={onEdit} aria-label={t("Өңдеу")}><Pencil className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive" onClick={onDelete} aria-label={t("Жою")}><Trash2 className="h-4 w-4" /></Button>
     </div>
   );
 }
 
 export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "warning" | "success" | "info" | "destructive" | "accent" }) {
+  useLanguage();
   const t = {
     muted: "bg-muted text-muted-foreground",
     warning: "bg-warning text-warning-foreground",
