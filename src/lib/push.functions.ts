@@ -41,7 +41,7 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
     const { almatyParts } = await import('./opening-logic');
     const { date, time } = almatyParts(openedAt);
     const { data: emps } = await db.from('employees').select('full_name').eq('employee_id', who.employee_id).maybeSingle();
-    const full_name = emps?.full_name ?? (who.role !== 'seller' ? 'Администратор' : who.seller_id);
+    const full_name = emps?.full_name ?? (who.role === 'admin' ? 'Администратор' : who.seller_id);
     const { error: insError } = await db.from('store_openings').upsert({ opening_id: data.openingId, employee_id: who.employee_id, full_name, date, time, opened_at: openedAt.toISOString() }, { onConflict: 'opening_id', ignoreDuplicates: true });
     if (insError) throw new Error(insError.message);
     ({ data: opening } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).maybeSingle());

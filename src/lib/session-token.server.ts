@@ -1,5 +1,5 @@
 /** Signed session tokens for seller/admin sign-in (HMAC-SHA256, Web Crypto — works on Workers). */
-export type TokenPayload = { seller_id: string; employee_id: number; role: "seller" | "admin" | "owner"; sv?: number; exp: number };
+export type TokenPayload = { seller_id: string; employee_id: number; role: "seller" | "admin"; sv?: number; exp: number };
 
 const enc = new TextEncoder();
 const b64 = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");

@@ -31,11 +31,11 @@ export function LoginScreen() {
     }
   };
 
-  const field = "h-12 w-full rounded-xl border border-input bg-card/80 pl-11 text-[0.95rem] outline-none transition placeholder:text-muted-foreground focus:border-login-brand focus:ring-4 focus:ring-login-brand/30";
+  const field = "h-12 w-full rounded-xl border border-input bg-card pl-11 text-[0.95rem] outline-none transition placeholder:text-muted-foreground focus:border-login-brand focus:ring-4 focus:ring-login-brand/30";
 
   return (
     <div className="grid min-h-screen place-items-center login-backdrop px-4 py-8 font-login text-foreground sm:px-8">
-      <div className="grid w-full max-w-[68rem] gap-4 rounded-[2rem] login-card p-3 backdrop-blur-xl md:grid-cols-[1fr_1fr] md:p-4 lg:p-5">
+      <div className="grid w-full max-w-[68rem] gap-4 rounded-[2rem] border border-login-brand/25 bg-card/90 p-3 shadow-[0_30px_80px_-30px_color-mix(in_oklab,var(--login-brand)_55%,transparent)] backdrop-blur md:grid-cols-[1fr_1fr] md:p-4 lg:p-5">
         <section className="relative hidden min-h-[36rem] flex-col justify-between overflow-hidden rounded-[1.5rem] bg-login-dark p-10 text-login-dark-foreground md:flex lg:p-12">
           <div aria-hidden className="login-glow absolute inset-0" />
           <div aria-hidden className="login-bars absolute inset-x-0 bottom-0 h-1/2" />
@@ -58,7 +58,7 @@ export function LoginScreen() {
           <label htmlFor="sid" className="text-sm font-semibold text-foreground/80">{t("Логин")}</label>
           <div className="relative mt-2">
             <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="login" autoCapitalize="none" autoComplete="username" aria-invalid={!!err} className={`${field} pr-4`} />
+            <input id="sid" value={id} onChange={(e) => setId(e.target.value)} placeholder="aigerim" autoCapitalize="none" autoComplete="username" aria-invalid={!!err} className={`${field} pr-4`} />
           </div>
 
           <label htmlFor="pw" className="mt-5 text-sm font-semibold text-foreground/80">{t("Құпиясөз")}</label>

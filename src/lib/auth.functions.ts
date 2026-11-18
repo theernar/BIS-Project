@@ -20,7 +20,7 @@ export const loginSeller = createServerFn({ method: "POST" })
     if (!acc.active) return { ok: false as const, error: "Аккаунт өшірілген. Әкімшіге хабарласыңыз." };
     const { data: emp } = await db.from("employees").select("full_name").eq("employee_id", acc.employee_id).maybeSingle();
     const { signToken } = await import("./session-token.server");
-    const role = acc.role as "owner" | "admin" | "seller";
+    const role = acc.role as "admin" | "seller";
     const token = await signToken({ seller_id: acc.username, employee_id: acc.employee_id, role, sv: acc.session_version });
     return { ok: true as const, seller: { seller_id: acc.username, employee_id: acc.employee_id as number, full_name: (emp?.full_name ?? acc.username) as string, role, token } };
   });

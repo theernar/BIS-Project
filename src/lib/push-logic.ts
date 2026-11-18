@@ -8,4 +8,4 @@ export function closingTotals(db: DB, opening: StoreOpening, at: Date) {
     monthly: paid.filter(o => o.order_date.startsWith(month)).reduce((sum, o) => sum + orderTotal(db, o.order_id), 0),
   };
 }
-export const canRegisterPush = (role: string) => role === 'admin' || role === 'owner';
+export const canRegisterPush = (role: string) => role === 'admin';
