@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Camera, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
+import { CalendarDays, Camera, Hash, Phone, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
 import { AdminOnly } from "@/components/crm/AdminOnly";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,25 +170,31 @@ function EmployeesPage() {
 
       {q.isLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /> : q.error ? <p className="text-destructive">{msg(q.error)}</p> : (
         rows.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">{t("Ешнәрсе табылмады")}</p> :
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{rows.map((r) => (
-          <article key={r.employee_id} className="flex flex-col rounded-3xl bg-card p-5 shadow-soft transition hover:-translate-y-0.5">
-            <div className="flex items-start gap-3">
-              <Avatar src={r.photo_url} name={r.full_name} className="h-12 w-12 rounded-2xl text-lg" />
-              <div className="min-w-0 flex-1">
-                <button className="block max-w-full truncate text-left font-display text-lg font-bold tracking-tight hover:underline" onClick={() => setView(r)}>{r.full_name}</button>
-                <p className="text-sm text-muted-foreground">{roleLabel(r.role)}</p>
+        <div className="flex flex-col gap-3">{rows.map((r) => (
+          <article key={r.employee_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 rounded-[22px] border border-border/70 bg-card px-4 py-4 shadow-soft transition hover:shadow-md sm:px-6 lg:grid-cols-[minmax(14rem,1.4fr)_5rem_minmax(9rem,1fr)_minmax(10rem,1fr)_auto_auto] lg:gap-x-6">
+            <div className="flex min-w-0 items-center gap-4 lg:border-r lg:border-border/70 lg:pr-6">
+              <Avatar src={r.photo_url} name={r.full_name} className="h-14 w-14 rounded-full text-xl sm:h-16 sm:w-16" />
+              <div className="min-w-0">
+                <button className="block max-w-full truncate text-left font-display text-[18px] font-semibold leading-tight tracking-tight hover:underline sm:text-[19px]" onClick={() => setView(r)}>{r.full_name}</button>
+                <p className="mt-0.5 truncate text-[14px] text-muted-foreground">{roleLabel(r.role)}</p>
               </div>
-              <Badge variant={r.active ? "default" : "secondary"} className="shrink-0 rounded-full">{r.active ? t("Белсенді") : t("Белсенді емес")}</Badge>
             </div>
-            <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
-              <div><dt className="text-xs text-muted-foreground">ID</dt><dd className="font-semibold">#{displayId(r.employee_id)}</dd></div>
-              <div className="col-span-2 min-w-0"><dt className="text-xs text-muted-foreground">{t("Телефон")}</dt><dd className="truncate font-semibold">{r.phone || "—"}</dd></div>
-              <div className="col-span-3"><dt className="text-xs text-muted-foreground">{t("Жұмысқа кірген күні")}</dt><dd className="font-semibold">{r.start_date}</dd></div>
+            <span className={`shrink-0 justify-self-end rounded-full px-3 py-1.5 text-[13px] font-semibold lg:order-5 ${r.active ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}`}>
+              <span className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${r.active ? "bg-success-foreground/70" : "bg-muted-foreground"}`} />{r.active ? t("Белсенді") : t("Белсенді емес")}
+            </span>
+            <dl className="col-span-2 grid grid-cols-3 gap-3 lg:contents">
+              {[[Hash, "ID", `#${displayId(r.employee_id)}`], [Phone, t("Телефон"), r.phone || "—"], [CalendarDays, t("Жұмысқа кірген күні"), r.start_date]].map(([Icon, label, value], i) => {
+                const I = Icon as typeof Hash;
+                return <div key={i} className={`min-w-0 ${["lg:order-2", "lg:order-3", "lg:order-4"][i]} ${i === 1 ? "lg:border-r lg:border-border/70 lg:pr-6" : ""}`}>
+                  <dt className="flex items-center gap-1.5 truncate text-[13px] text-muted-foreground"><I className="h-3.5 w-3.5 shrink-0" />{label as string}</dt>
+                  <dd className="mt-1 truncate text-[15px] font-semibold sm:text-[16px]">{value as string}</dd>
+                </div>;
+              })}
             </dl>
-            <div className="mt-4 flex justify-end gap-1">
-              <Button size="icon" variant="ghost" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
-              {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
+            <div className="col-span-2 flex justify-end gap-2 lg:order-6 lg:col-span-1">
+              <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
+              {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
             </div>
           </article>))}
         </div>
