@@ -20,7 +20,7 @@ const ADMIN_NAV = [
   { to: "/expenses", label: "Ай шығындары" },
 ] as const;
 
-const linkCls = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+const linkCls = "whitespace-nowrap rounded-full px-4 py-2.5 text-[0.9375rem] font-medium text-muted-foreground transition-colors hover:text-foreground";
 const activeCls = "bg-primary text-primary-foreground hover:text-primary-foreground";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/dashboard" className="flex shrink-0 items-center gap-2 font-bold">
             <img src={logo.url} alt="Aza Market" width={987} height={328} className="h-9 w-auto sm:h-10" />
           </Link>
-          <nav className="hidden items-center gap-1 rounded-full border border-border bg-card p-1 shadow-soft xl:flex">
+          <nav className="hidden items-center gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-soft xl:flex">
             {nav.map((n) => (
               <Link key={n.to} to={n.to} className={linkCls} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {t(n.label)}
@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {open && (
-          <nav className="grid grid-cols-2 gap-1 border-t border-border/60 px-4 py-3 xl:hidden">
+          <nav className="grid grid-cols-2 gap-2 border-t border-border/60 px-4 py-4 xl:hidden">
             {[...nav, { to: "/profile", label: t("Менің аккаунтым") } as const].map((n) => (
               <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className={linkCls + " text-center"} activeProps={{ className: activeCls }} activeOptions={{ exact: true }}>
                 {t(n.label)}
