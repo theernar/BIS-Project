@@ -1,9 +1,11 @@
 import { t, useLanguage } from "@/lib/i18n";
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, Lock, ShoppingBag, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { loginSeller } from "@/lib/auth.functions";
 import { setSession } from "@/lib/session";
+import logoDark from "@/assets/aza-logo-dark.png.asset.json";
+import logoLight from "@/assets/aza-logo-light.png.asset.json";
 
 export function LoginScreen() {
   useLanguage();
@@ -40,8 +42,7 @@ export function LoginScreen() {
           <div aria-hidden className="login-glow absolute inset-0" />
           <div aria-hidden className="login-bars absolute inset-x-0 bottom-0 h-1/2" />
           <div className="relative flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-login-brand text-login-brand-foreground"><ShoppingBag className="h-5 w-5" /></span>
-            <span className="text-lg font-semibold tracking-tight">Aza <span className="text-login-brand">Market</span></span>
+            <img src={logoLight.url} alt="Aza Market" width={987} height={328} className="h-12 w-auto" />
           </div>
           <div className="relative max-w-sm">
             <h1 className="text-[2.6rem] font-extrabold leading-[1.08] tracking-[-0.035em] lg:text-5xl">{t("Бизнесті ақылды басқарыңыз.")}</h1>
@@ -50,7 +51,7 @@ export function LoginScreen() {
         </section>
 
         <form onSubmit={submit} className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-16">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-login-brand text-login-brand-foreground shadow-soft"><ShoppingBag className="h-6 w-6" /></span>
+          <img src={logoDark.url} alt="Aza Market" width={987} height={328} className="h-11 w-auto self-start" />
           <h2 className="mt-6 text-[2.1rem] font-extrabold leading-[1.15] tracking-[-0.03em]">{t("Жұмысқа қош келдіңіз!")}</h2>
           <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed text-muted-foreground">{t("Бүгінгі күніңізге сәттілік! Логин мен құпиясөзді енгізіңіз")}</p>
           <div className="my-7 h-px bg-border" />
