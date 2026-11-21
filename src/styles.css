@@ -252,3 +252,19 @@
 .ai-md th { background: var(--muted); font-weight: 600; }
 .ai-md tr:last-child td { border-bottom: 0; }
 .ai-md tbody tr:nth-child(even) td { background: color-mix(in oklab, var(--muted) 40%, transparent); }
+
+@utility ai-canvas {
+  background-color: color-mix(in oklab, var(--background) 70%, oklch(0.98 0.01 100));
+  background-image:
+    radial-gradient(60rem 24rem at -10% 35%, color-mix(in oklab, var(--login-brand) 22%, transparent), transparent 60%),
+    radial-gradient(40rem 30rem at 110% 100%, color-mix(in oklab, var(--login-brand) 28%, transparent), transparent 60%),
+    radial-gradient(30rem 20rem at 100% 0%, color-mix(in oklab, var(--login-brand) 14%, transparent), transparent 70%);
+}
+@utility ai-pill {
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 6px 20px -10px color-mix(in oklab, var(--foreground) 25%, transparent);
+  transition: transform .15s, box-shadow .15s;
+  &:hover { transform: translateY(-1px); }
+}
