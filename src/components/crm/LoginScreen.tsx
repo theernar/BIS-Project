@@ -15,19 +15,17 @@ export function LoginScreen() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [lockedUntil, setLockedUntil] = useState(0);
-  const [nowMs, setNowMs] = useState(0);
+  const [left, setLeft] = useState(0);
   useEffect(() => {
-    if (!lockedUntil) return;
-    setNowMs(Date.now());
+    if (!left) return;
     const iv = setInterval(() => {
-      const n = Date.now();
-      setNowMs(n);
-      if (n >= lockedUntil) { setLockedUntil(0); setErr(""); }
+      setLeft((s) => {
+        if (s <= 1) { setErr(""); return 0; }
+        return s - 1;
+      });
     }, 1000);
     return () => clearInterval(iv);
-  }, [lockedUntil]);
-  const left = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - nowMs) / 1000)) : 0;
+  }, [!!left]);
   const locked = left > 0;
 
   const submit = async (e: React.FormEvent) => {
@@ -41,7 +39,7 @@ export function LoginScreen() {
       if (r.ok) setSession(r.seller);
       else {
         setErr(t(r.error));
-        if ("lockedUntil" in r && r.lockedUntil) setLockedUntil(new Date(r.lockedUntil).getTime());
+        if ("lockedSec" in r && r.lockedSec) setLeft(r.lockedSec);
       }
     } catch {
       setErr(t("Серверге қосылу мүмкін болмады. Қайталап көріңіз."));

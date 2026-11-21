@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 const MAX_FAILS = 5;
 const LOCK_MS = 5 * 60 * 1000;
-const LOCK_MSG = "For security reasons, login has been temporarily restricted. Please try again in 5 minutes.";
+const LOCK_MSG = "Қауіпсіздік мақсатында кіру уақытша шектелді. 5 минуттан кейін қайталап көріңіз.";
 
 /** Username/password sign-in backed by Supabase Auth; role and status come only from employee_accounts. */
 export const loginSeller = createServerFn({ method: "POST" })
@@ -19,14 +19,14 @@ export const loginSeller = createServerFn({ method: "POST" })
     const { data: att } = await db.from("login_attempts").select("failed_count, locked_until").eq("username", data.username).maybeSingle();
     const now = Date.now();
     const lockedMs = att?.locked_until ? new Date(att.locked_until).getTime() - now : 0;
-    if (lockedMs > 0) return { ok: false as const, error: LOCK_MSG, lockedUntil: new Date(now + lockedMs).toISOString() };
+    if (lockedMs > 0) return { ok: false as const, error: LOCK_MSG, lockedSec: Math.ceil(lockedMs / 1000) };
     const fail = async () => {
       const prev = lockedMs <= 0 && att?.locked_until ? 0 : (att?.failed_count ?? 0);
       const count = prev + 1;
       if (count >= MAX_FAILS) {
         const until = new Date(now + LOCK_MS).toISOString();
         await db.from("login_attempts").upsert({ username: data.username, failed_count: 0, locked_until: until, updated_at: new Date().toISOString() });
-        return { ok: false as const, error: LOCK_MSG, lockedUntil: until };
+        return { ok: false as const, error: LOCK_MSG, lockedSec: Math.ceil(LOCK_MS / 1000) };
       }
       await db.from("login_attempts").upsert({ username: data.username, failed_count: count, locked_until: null, updated_at: new Date().toISOString() });
       return bad;
