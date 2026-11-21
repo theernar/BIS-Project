@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useSession } from './session';
 import { getPreferences, savePreferences } from './preferences.functions';
 import { changeLanguage, getLanguage, subscribeLanguage, type Language } from './i18n-core';
-export { t, getLanguage, LANGUAGES } from './i18n-core';
+export { t, tIn, getLanguage, LANGUAGES } from './i18n-core';
 export function useLanguage() { return useSyncExternalStore(subscribeLanguage, getLanguage, () => 'kk' as Language); }
 let revision = 0;
 export function LanguageProvider({ children }: { children: ReactNode }) {
