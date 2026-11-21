@@ -1,5 +1,5 @@
 import { t, useLanguage } from "@/lib/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { loginSeller } from "@/lib/auth.functions";
@@ -15,6 +15,20 @@ export function LoginScreen() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [nowMs, setNowMs] = useState(0);
+  useEffect(() => {
+    if (!lockedUntil) return;
+    setNowMs(Date.now());
+    const iv = setInterval(() => {
+      const n = Date.now();
+      setNowMs(n);
+      if (n >= lockedUntil) { setLockedUntil(0); setErr(""); }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [lockedUntil]);
+  const left = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - nowMs) / 1000)) : 0;
+  const locked = left > 0;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +39,10 @@ export function LoginScreen() {
     try {
       const r = await login({ data: { username: id, password: pw } });
       if (r.ok) setSession(r.seller);
-      else setErr(t(r.error));
+      else {
+        setErr(t(r.error));
+        if ("lockedUntil" in r && r.lockedUntil) setLockedUntil(new Date(r.lockedUntil).getTime());
+      }
     } catch {
       setErr(t("Серверге қосылу мүмкін болмады. Қайталап көріңіз."));
     } finally {
@@ -73,8 +90,8 @@ export function LoginScreen() {
           </div>
           {err && <p role="alert" className="mt-3 text-sm font-medium text-destructive">{err}</p>}
 
-          <button type="submit" disabled={busy} className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-login-brand text-base font-semibold text-login-brand-foreground shadow-glow transition hover:-translate-y-0.5 hover:brightness-95 active:translate-y-0 active:scale-[0.99] disabled:opacity-60">
-            {busy && <Loader2 className="h-5 w-5 animate-spin" />}{t(" Жүйеге кіру ")}
+          <button type="submit" disabled={busy || locked} className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-login-brand text-base font-semibold text-login-brand-foreground shadow-glow transition hover:-translate-y-0.5 hover:brightness-95 active:translate-y-0 active:scale-[0.99] disabled:opacity-60">
+            {busy && <Loader2 className="h-5 w-5 animate-spin" />}{locked ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : t(" Жүйеге кіру ")}
           </button>
         </form>
       </div>
