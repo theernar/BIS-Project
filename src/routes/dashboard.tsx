@@ -11,7 +11,8 @@ import { Award, CalendarDays, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsAdmin } from "@/lib/session";
 import { almatyParts, monthOpenings } from "@/lib/opening-logic";
-import { Clock } from "lucide-react";
+import { ChevronDown, Clock } from "lucide-react";
+import { useState } from "react";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -32,6 +33,8 @@ function Dashboard() {
   const db = useDB();
   const admin = useIsAdmin();
   const openings = monthOpenings(db, almatyParts(new Date()).date.slice(0, 7));
+  const [openingsOpen, setOpeningsOpen] = useState(false);
+  const lastOpening = openings[0];
   const prev = bestSellerReport(db, previousMonth());
   const month = localDate().slice(0, 7);
   const ms = monthStats(db, month);
@@ -124,9 +127,22 @@ function Dashboard() {
           <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-4 font-bold"><span>{t("Бүгінгі сатылымдардың жалпы сомасы")}</span><span>{money(salesToday.total)}</span></div>
         </section>
 
-        {admin && (
-          <section className="rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Clock className="h-5 w-5" />{t(" Осы айда дүкен қай уақыттарда ашылды?")}</h2>
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
+          <button
+            type="button"
+            onClick={() => setOpeningsOpen((v) => !v)}
+            aria-expanded={openingsOpen}
+            aria-controls="store-openings-body"
+            className="flex w-full items-center gap-2 text-left"
+          >
+            <Clock className="h-5 w-5 shrink-0" />
+            <h2 className="text-lg font-bold">{t(" Осы айда дүкен қай уақыттарда ашылды?")}</h2>
+            <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 text-sm font-medium text-muted-foreground">
+              {!openingsOpen && (openings.length === 0 ? t("Осы айда касса ашылмаған.") : <>{openings.length}{t(" ашылу жазбасы")}{lastOpening ? ` · ${t("Соңғы ашылу: ")}${lastOpening.date} ${lastOpening.time.slice(0, 5)}` : ""}</>)}
+              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${openingsOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          <div id="store-openings-body" hidden={!openingsOpen} className="mt-3">
             {openings.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">{t("Осы айда касса ашылмаған.")}</p>
             ) : (
@@ -148,8 +164,8 @@ function Dashboard() {
                 </table>
               </div>
             )}
-          </section>
-        )}
+          </div>
+        </section>
 
         <section className="rounded-3xl border border-border bg-card p-5 shadow-soft">
           <h2 className="mb-3 text-lg font-bold">{t("Белсенділік және ескертулер")}</h2>
