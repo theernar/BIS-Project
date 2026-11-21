@@ -127,7 +127,7 @@ function Dashboard() {
           <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-4 font-bold"><span>{t("Бүгінгі сатылымдардың жалпы сомасы")}</span><span>{money(salesToday.total)}</span></div>
         </section>
 
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
+        <section className="self-start rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
           <button
             type="button"
             onClick={() => setOpeningsOpen((v) => !v)}
