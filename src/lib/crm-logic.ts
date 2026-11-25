@@ -129,7 +129,9 @@ export const orderTotal = (db: DB, orderId: number) =>
 
 export const inventoryValue = (db: DB) => db.products.reduce((s, p) => s + p.price * p.stock_qty, 0);
 
-export const isLowStock = (p: Product) => p.stock_qty < LOW_STOCK_THRESHOLD;
+/** Low stock means 1..threshold-1 units; 0 is "out of stock" only. */
+export const isLowStock = (p: Product) => p.stock_qty > 0 && p.stock_qty < LOW_STOCK_THRESHOLD;
+export const isOutOfStock = (p: Product) => p.stock_qty <= 0;
 
 /** Quantity per product required by an order. */
 const needs = (db: DB, orderId: number) => {

@@ -125,3 +125,11 @@ describe("cash register sales", () => {
     expect("error" in r).toBe(true);
   });
 });
+
+import { isLowStock as _low, isOutOfStock as _out } from "./crm-logic";
+describe("stock status", () => {
+  const p = (stock_qty: number) => ({ stock_qty }) as Parameters<typeof _low>[0];
+  it("0 units is out of stock only", () => { expect(_out(p(0))).toBe(true); expect(_low(p(0))).toBe(false); });
+  it("1..9 units is low stock", () => { expect(_low(p(1))).toBe(true); expect(_low(p(9))).toBe(true); expect(_out(p(5))).toBe(false); });
+  it("10+ units is in stock", () => { expect(_low(p(10))).toBe(false); expect(_out(p(10))).toBe(false); });
+});

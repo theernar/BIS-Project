@@ -275,7 +275,7 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                     <Pill tone="warning"><AlertTriangle className="h-3 w-3" />{t("Қоры аз")}</Pill>
                   </span>
                 )}
-                {p.stock_qty === 0 && (
+                {p.stock_qty <= 0 && (
                   <span className="absolute left-3 top-3">
                     <Pill tone="destructive">{t("Қоймада жоқ")}</Pill>
                   </span>
@@ -414,10 +414,6 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5"><Label htmlFor="p-sku">SKU</Label><Input id="p-sku" maxLength={60} className="rounded-full" value={editing.form.sku} onChange={(e) => set("sku", e.target.value)} /></div>
-                <div className="grid gap-1.5"><Label htmlFor="p-bar">{t("Штрихкод")}</Label><Input id="p-bar" maxLength={60} className="rounded-full" value={editing.form.barcode} onChange={(e) => set("barcode", e.target.value)} /></div>
-              </div>
 
               {admin && <div className="grid gap-1.5">
                 <Label htmlFor="p-supplier">{t("Жеткізуші / сатып алу көзі")}</Label>

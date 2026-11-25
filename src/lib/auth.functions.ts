@@ -44,3 +44,15 @@ export const loginSeller = createServerFn({ method: "POST" })
     const token = await signToken({ seller_id: acc.username, employee_id: acc.employee_id, role, sv: acc.session_version });
     return { ok: true as const, seller: { seller_id: acc.username, employee_id: acc.employee_id as number, full_name: (emp?.full_name ?? acc.username) as string, role, token } };
   });
+
+/** Remaining server-side lock for a username, so the countdown survives refreshes and other devices. */
+export const loginLockStatus = createServerFn({ method: "POST" })
+  .validator((input: { username: string }) => ({ username: String(input?.username ?? "").trim().toLowerCase().slice(0, 32) }))
+  .handler(async ({ data }) => {
+    if (!/^[a-z0-9._-]{3,32}$/.test(data.username)) return { lockedSec: 0 };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: att } = await (supabaseAdmin as any).from("login_attempts").select("locked_until").eq("username", data.username).maybeSingle();
+    const ms = att?.locked_until ? new Date(att.locked_until).getTime() - Date.now() : 0;
+    return { lockedSec: ms > 0 ? Math.ceil(ms / 1000) : 0, error: ms > 0 ? LOCK_MSG : "" };
+  });

@@ -2,7 +2,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { loginSeller } from "@/lib/auth.functions";
+import { loginLockStatus, loginSeller } from "@/lib/auth.functions";
 import { setSession } from "@/lib/session";
 import logoDark from "@/assets/aza-logo-dark.png.asset.json";
 import logoLight from "@/assets/aza-logo-light.png.asset.json";
@@ -27,6 +27,19 @@ export function LoginScreen() {
     return () => clearInterval(iv);
   }, [!!left]);
   const locked = left > 0;
+  const lockStatus = useServerFn(loginLockStatus);
+  // Restore the remembered login name; the lock itself is decided only by the server.
+  useEffect(() => { const last = localStorage.getItem("aza-last-login"); if (last) setId(last); }, []);
+  useEffect(() => {
+    const name = id.trim();
+    if (name.length < 3) return;
+    const h = setTimeout(() => {
+      lockStatus({ data: { username: name } }).then((r) => {
+        if (r.lockedSec > 0) { setLeft(r.lockedSec); setErr(t(r.error ?? "")); }
+      }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(h);
+  }, [id, lockStatus]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +48,7 @@ export function LoginScreen() {
     setBusy(true);
     setErr("");
     try {
+      localStorage.setItem("aza-last-login", id.trim());
       const r = await login({ data: { username: id, password: pw } });
       if (r.ok) setSession(r.seller);
       else {

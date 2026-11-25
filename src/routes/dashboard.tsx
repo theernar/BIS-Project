@@ -127,42 +127,61 @@ function Dashboard() {
           <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-4 font-bold"><span>{t("Бүгінгі сатылымдардың жалпы сомасы")}</span><span>{money(salesToday.total)}</span></div>
         </section>
 
-        <section className="self-start rounded-3xl border border-border bg-card p-5 shadow-soft lg:col-span-2" data-testid="store-openings">
+        <section className="min-w-0 self-start rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-5 lg:col-span-2" data-testid="store-openings">
           <button
             type="button"
             onClick={() => setOpeningsOpen((v) => !v)}
             aria-expanded={openingsOpen}
             aria-controls="store-openings-body"
-            className="flex w-full items-center gap-2 text-left"
+            className="flex w-full touch-manipulation items-start gap-3 rounded-2xl text-left sm:items-center"
           >
-            <Clock className="h-5 w-5 shrink-0" />
-            <h2 className="text-lg font-bold">{t(" Осы айда дүкен қай уақыттарда ашылды?")}</h2>
-            <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 text-sm font-medium text-muted-foreground">
-              {!openingsOpen && (openings.length === 0 ? t("Осы айда касса ашылмаған.") : <>{openings.length}{t(" ашылу жазбасы")}{lastOpening ? ` · ${t("Соңғы ашылу: ")}${lastOpening.date} ${lastOpening.time.slice(0, 5)}` : ""}</>)}
-              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${openingsOpen ? "rotate-180" : ""}`} />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 sm:mt-0" />
+            <span className="min-w-0 flex-1">
+              <h2 className="text-base font-bold leading-snug sm:text-lg">{t(" Осы айда дүкен қай уақыттарда ашылды?")}</h2>
+              {!openingsOpen && (
+                <span className="mt-0.5 block text-xs font-medium text-muted-foreground sm:text-sm">
+                  {openings.length === 0 ? t("Осы айда касса ашылмаған.") : <>{openings.length}{t(" ашылу жазбасы")}{lastOpening ? ` · ${t("Соңғы ашылу: ")}${lastOpening.date} ${lastOpening.time.slice(0, 5)}` : ""}</>}
+                </span>
+              )}
+            </span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted">
+              <ChevronDown className={`h-4 w-4 transition-transform ${openingsOpen ? "rotate-180" : ""}`} />
             </span>
           </button>
           <div id="store-openings-body" hidden={!openingsOpen} className="mt-3">
             {openings.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">{t("Осы айда касса ашылмаған.")}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-3 py-2 font-semibold">{t("Күні")}</th><th className="px-3 py-2 font-semibold">{t("Ашылу уақыты")}</th><th className="px-3 py-2 font-semibold">{t("Жабылу уақыты")}</th><th className="px-3 py-2 font-semibold">{t("Кассирдің аты-жөні")}</th>
-                  </tr></thead>
-                  <tbody>
-                    {openings.map((o) => (
-                      <tr key={o.opening_id} className="border-b border-border/60 last:border-0">
-                        <td className="whitespace-nowrap px-3 py-2.5">{o.date}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.time.slice(0, 5)}</td>
-                        <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.close_time ? o.close_time.slice(0, 5) : "—"}</td>
-                        <td className="px-3 py-2.5">{o.full_name}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <ul className="divide-y divide-border/60 sm:hidden">
+                  {openings.map((o) => (
+                    <li key={o.opening_id} className="py-3">
+                      <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="font-semibold">{o.date}</span>
+                        <span className="font-bold tabular-nums">{o.time.slice(0, 5)} – {o.close_time ? o.close_time.slice(0, 5) : "—"}</span>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{o.full_name}</p>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                      <th className="px-3 py-2 font-semibold">{t("Күні")}</th><th className="px-3 py-2 font-semibold">{t("Ашылу уақыты")}</th><th className="px-3 py-2 font-semibold">{t("Жабылу уақыты")}</th><th className="px-3 py-2 font-semibold">{t("Кассирдің аты-жөні")}</th>
+                    </tr></thead>
+                    <tbody>
+                      {openings.map((o) => (
+                        <tr key={o.opening_id} className="border-b border-border/60 last:border-0">
+                          <td className="whitespace-nowrap px-3 py-2.5">{o.date}</td>
+                          <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.time.slice(0, 5)}</td>
+                          <td className="whitespace-nowrap px-3 py-2.5 font-bold">{o.close_time ? o.close_time.slice(0, 5) : "—"}</td>
+                          <td className="px-3 py-2.5">{o.full_name}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </section>

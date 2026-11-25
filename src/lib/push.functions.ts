@@ -76,7 +76,7 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
     try {
       const send = () => fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
         method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: delivery.device_token, data: { title, body, path: '/dashboard', openingId: data.openingId }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
+        body: JSON.stringify({ message: { token: delivery.device_token, data: { title, body, path: '/dashboard', openingId: data.openingId }, webpush: webpush(title, body, `close:${data.openingId}`) } }),
       });
       let response = await send();
       for (let attempt = 0; attempt < 2 && (response.status === 429 || response.status >= 500); attempt++) {
@@ -89,7 +89,7 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
         console.error(`Firebase push failed [${response.status}]: ${detail}`);
         failed = true;
         await db.from('cash_push_deliveries').update({ status: 'failed', error: `[${response.status}] ${detail}` }).eq('opening_id', data.openingId).eq('device_token', delivery.device_token);
-        if ((response.status === 404 && detail.includes('UNREGISTERED')) || (response.status === 400 && detail.includes('INVALID_ARGUMENT'))) await db.from('push_devices').delete().eq('device_token', delivery.device_token);
+        if (isStaleToken(response.status, detail)) await db.from('push_devices').delete().eq('device_token', delivery.device_token);
         return;
       }
       await db.from('cash_push_deliveries').update({ status: 'sent', error: null }).eq('opening_id', data.openingId).eq('device_token', delivery.device_token);
@@ -102,6 +102,12 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
   return { closed: true, notification: failed ? 'failed' : deliveries?.length ? 'sent' : 'no-devices' };
 });
 
+// Only a genuinely dead token is removed; other 400s (payload problems) must not wipe subscriptions.
+function isStaleToken(status: number, detail: string) {
+  return (status === 404 && detail.includes('UNREGISTERED')) || (status === 400 && /registration token|UNREGISTERED/i.test(detail));
+}
+// Visible notification for every browser (iOS drops data-only pushes); the worker shows data-only ones itself.
+const webpush = (title: string, body: string, tag: string) => ({ headers: { TTL: '86400', Urgency: 'high' }, notification: { title, body, icon: '/icons/icon-192.png', tag }, fcm_options: { link: '/dashboard' } });
 type Who = { employee_id: number; role: string };
 async function sendToRoles(db: any, key: string, roles: string[], title: string, body: string) {
   // Dedupe: the event key is recorded once; repeated calls send nothing.
@@ -116,12 +122,12 @@ async function sendToRoles(db: any, key: string, roles: string[], title: string,
     try {
       const res = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
         method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: d.device_token, data: { title, body, path: '/dashboard', tag: key }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
+        body: JSON.stringify({ message: { token: d.device_token, data: { title, body, path: '/dashboard', tag: key }, webpush: webpush(title, body, key) } }),
       });
       if (!res.ok) {
         const detail = await res.text();
         console.error(`Firebase push failed [${res.status}]: ${detail}`);
-        if ((res.status === 404 && detail.includes('UNREGISTERED')) || (res.status === 400 && detail.includes('INVALID_ARGUMENT'))) await db.from('push_devices').delete().eq('device_token', d.device_token);
+        if (isStaleToken(res.status, detail)) await db.from('push_devices').delete().eq('device_token', d.device_token);
       }
     } catch (e) { console.error('Push delivery failed', e); }
   }));
@@ -161,7 +167,7 @@ export const notifyEvent = createServerFn({ method: 'POST' }).inputValidator(aut
       const { data: todayItems } = todayIds.length ? await db.from('order_items').select('quantity,unit_price').in('order_id', todayIds) : { data: [] };
       const daily = (todayItems ?? []).reduce((s, i) => s + Number(i.quantity) * Number(i.unit_price), 0);
       const lines = (items ?? []).map(i => `Тауар: ${prods?.find(p => p.product_id === i.product_id)?.name ?? '—'}\nСатылған саны: ${i.quantity} дана`).join('\n');
-      await sendToRoles(db, `sale:${order.order_id}`, MANAGERS, 'Жаңа сатылым', `${lines}\nБүгінгі жалпы сатылым: ${fmt(daily)} ₸`);
+      await sendToRoles(db, `sale:${order.order_id}:${order.order_date}:${order.total_amount}:${order.seller_name ?? ''}`, MANAGERS, 'Жаңа сатылым', `${lines}\nБүгінгі жалпы сатылым: ${fmt(daily)} ₸`);
     }
   }
   await checkLowStock(db);

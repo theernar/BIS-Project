@@ -6,6 +6,7 @@ import { Menu, X, LogOut } from "lucide-react";
 import { isAdmin, setSession, useSession } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { AiLauncher } from "@/components/crm/AiLauncher";
+import { PushRefresh } from "@/components/crm/NotificationSettings";
 import logo from "@/assets/aza-logo-dark.png.asset.json";
 
 const NAV = [
@@ -66,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       <AiLauncher />
+      <PushRefresh />
     </div>
   );
 }
