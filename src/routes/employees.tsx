@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Briefcase, CalendarDays, Camera, Hash, Phone, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
+import { Briefcase, CalendarDays, Camera, Hash, Phone, Eye, EyeOff, KeyRound, Trash2, Loader2, Pencil, Plus, Search } from "lucide-react";
 import { AdminOnly } from "@/components/crm/AdminOnly";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getSessionToken, useSession } from "@/lib/session";
-import { createStaff, listStaff, resetStaffPassword, setStaffPhoto, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
+import { createStaff, deleteStaff, listStaff, resetStaffPassword, setStaffPhoto, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
 import { ageFrom } from "@/lib/staff-logic";
 
 export const Route = createFileRoute("/employees")({
@@ -83,6 +83,8 @@ function EmployeesPage() {
   const update = useServerFn(updateStaff);
   const savePhoto = useServerFn(setStaffPhoto);
   const reset = useServerFn(resetStaffPassword);
+  const remove = useServerFn(deleteStaff);
+  const [delFor, setDelFor] = useState<StaffAccount | null>(null);
   const q = useQuery({ queryKey: ["staff"], queryFn: () => list({ data: { token: getSessionToken() ?? "" } }) });
   const [search, setSearch] = useState("");
   const [roleF, setRoleF] = useState<"" | StaffRole>("");
@@ -128,11 +130,14 @@ function EmployeesPage() {
     } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
 
-  const toggle = async (r: StaffAccount) => {
+  const doDelete = async () => {
+    if (!delFor) return;
+    setBusy(true);
     try {
-      await update({ data: { token: token(), employee_id: r.employee_id, employee: { ...r, birth_date: r.birth_date ?? "", active: !r.active } } });
-      toast.success(r.active ? t("Аккаунт өшірілді") : t("Аккаунт қосылды")); refresh();
-    } catch (e) { toast.error(msg(e)); }
+      await remove({ data: { token: token(), employee_id: delFor.employee_id } });
+      qc.setQueryData<StaffAccount[]>(["staff"], (d) => d?.filter((x) => x.employee_id !== delFor.employee_id));
+      toast.success(t("Қызметкер өшірілді")); setDelFor(null); refresh();
+    } catch (e) { toast.error(msg(e)); } finally { setBusy(false); }
   };
 
   const savePw = async () => {
@@ -194,7 +199,7 @@ function EmployeesPage() {
             <div className="col-span-2 flex justify-end gap-2 lg:order-6 lg:col-span-1">
               <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Өңдеу")} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Жаңа құпиясөз беру")} onClick={() => { setErr(""); setPw({ a: "", b: "" }); setPwFor(r); }}><KeyRound className="h-4 w-4" /></Button>
-              {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={r.active ? t("Өшіру") : t("Қосу")} onClick={() => toggle(r)}>{r.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}</Button>}
+              {r.employee_id !== me?.employee_id && <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full border border-border/70 bg-background/60" aria-label={t("Қызметкерді өшіру")} onClick={() => setDelFor(r)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
               {r.employee_id === me?.employee_id && <span aria-hidden className="hidden h-10 w-10 lg:block" />}
             </div>
           </article>))}
@@ -268,6 +273,16 @@ function EmployeesPage() {
             {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
           </div>
           <DialogFooter><Button onClick={savePw} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{t("Сақтау")}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!delFor} onOpenChange={(o) => !o && !busy && setDelFor(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t("Қызметкерді өшіру")}</DialogTitle><DialogDescription>{delFor?.full_name} · {delFor?.username}</DialogDescription></DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("Аккаунт біржола өшіріледі, қызметкер жүйеге кіре алмайды. Сатылымдар мен есептер сақталады.")}</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDelFor(null)} disabled={busy}>{t("Бас тарту")}</Button>
+            <Button variant="destructive" onClick={doDelete} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{t("Өшіру")}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

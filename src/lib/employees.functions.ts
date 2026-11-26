@@ -124,6 +124,24 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteStaff = createServerFn({ method: "POST" })
+  .validator((i: { token: string; employee_id: number }) => ({ token: String(i?.token ?? ""), employee_id: Number(i?.employee_id) }))
+  .handler(async ({ data }) => {
+    const { who, db } = await asAdmin(data.token);
+    if (!Number.isInteger(data.employee_id)) throw new Error("Қызметкер табылмады");
+    if (data.employee_id === who.employee_id) throw new Error("Өз аккаунтыңызды өшіре алмайсыз");
+    const { data: acc } = await db.from("employee_accounts").select("auth_user_id, photo_path").eq("employee_id", data.employee_id).maybeSingle();
+    if (!acc) throw new Error("Қызметкер табылмады");
+    // Removing the account row revokes sign-in immediately (verifyToken rechecks it on every call).
+    const { error } = await db.from("employee_accounts").delete().eq("employee_id", data.employee_id);
+    if (error) throw new Error("Қызметкер өшірілмеді");
+    const { error: authErr } = await db.auth.admin.deleteUser(acc.auth_user_id);
+    if (authErr) console.error("deleteStaff auth", authErr.message);
+    if (acc.photo_path) await db.storage.from(PHOTO_BUCKET).remove([acc.photo_path]);
+    // The employees row stays so historical sales and reports keep the name.
+    return { ok: true };
+  });
+
 const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const setStaffPhoto = createServerFn({ method: "POST" })
   .validator((i: { token: string; employee_id: number; dataUrl: string | null }) => ({ token: String(i?.token ?? ""), employee_id: Number(i?.employee_id), dataUrl: i?.dataUrl == null ? null : String(i.dataUrl) }))
