@@ -48,22 +48,24 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
     if (!opening) throw new Error('Касса табылмады. Жүйеге қайта кіріңіз');
   }
   const now = new Date();
-  const { error } = await db.rpc('close_cash_for_push', { p_opening_id: data.openingId, p_employee_id: who.employee_id, p_closed_at: now.toISOString(), p_notify: who.role === 'seller' });
+  const { error } = await db.rpc('close_cash_for_push', { p_opening_id: data.openingId, p_employee_id: who.employee_id, p_closed_at: now.toISOString(), p_notify: true });
   if (error) throw new Error(error.message);
-  if (who.role !== 'seller') return { closed: true, notification: 'not-required' };
   const { loadAll } = await import('./db-sync.server');
   const all = await loadAll() as unknown as DB;
   const totals = closingTotals(all, opening as StoreOpening, now);
   const name = all.employees.find(e => e.employee_id === who.employee_id)?.full_name ?? opening.full_name;
   const format = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(n);
   const title = 'Касса жабылды';
-  const body = `Қызметкер ${name} кассаны сәтті жапты.\n\nБүгінгі жалпы сатылым: ${format(totals.daily)} ₸\n\nАйлық жалпы касса: ${format(totals.monthly)} ₸`;
+  const closeTime = almatyTime(now);
+  const body = `Кассир: ${name}\nЖабылу уақыты: ${closeTime}\nБүгінгі жалпы сатылым: ${format(totals.daily)} ₸\nАйлық жалпы сатылым: ${format(totals.monthly)} ₸`;
   const { error: bodyError } = await db.from('cash_push_events').update({ body }).eq('opening_id', data.openingId).is('body', null);
   if (bodyError) throw new Error(bodyError.message);
   const apiKey = process.env['LOVABLE_API_KEY'];
   const connectionKey = process.env['FIREBASE_MESSAGING_API_KEY'];
   if (!apiKey || !connectionKey) return { closed: true, notification: 'not-configured' };
-  const { data: deliveries, error: deliveryError } = await db.from('cash_push_deliveries').select('device_token').eq('opening_id', data.openingId).eq('status', 'pending');
+  const allowed = new Set((await recipients(db, ['admin', 'executive'])).map(d => d.device_token));
+  const { data: pending, error: deliveryError } = await db.from('cash_push_deliveries').select('device_token').eq('opening_id', data.openingId).eq('status', 'pending');
+  const deliveries = (pending ?? []).filter(d => allowed.has(d.device_token));
   if (deliveryError) throw new Error(deliveryError.message);
   let failed = false;
   await Promise.all((deliveries ?? []).map(async delivery => {
@@ -99,6 +101,7 @@ export const closeCashRegister = createServerFn({ method: 'POST' }).inputValidat
       await db.from('cash_push_deliveries').update({ status: 'failed', error: message }).eq('opening_id', data.openingId).eq('device_token', delivery.device_token);
     }
   }));
+  await checkLowStock(db).catch(() => {});
   return { closed: true, notification: failed ? 'failed' : deliveries?.length ? 'sent' : 'no-devices' };
 });
 
@@ -108,6 +111,17 @@ function isStaleToken(status: number, detail: string) {
 }
 // Visible notification for every browser (iOS drops data-only pushes); the worker shows data-only ones itself.
 const webpush = (title: string, body: string, tag: string) => ({ headers: { TTL: '86400', Urgency: 'high' }, notification: { title, body, icon: '/icons/icon-192.png', tag }, fcm_options: { link: '/dashboard' } });
+const almatyTime = (d: Date) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(d);
+// Recipients follow each account's current role and active status, not the role saved when the device subscribed.
+async function recipients(db: any, roles: string[]): Promise<{ device_token: string }[]> {
+  const { data: devices } = await db.from('push_devices').select('device_token,seller_id').eq('enabled', true);
+  const { data: accs } = await db.from('employee_accounts').select('username,role,active');
+  const ok = new Set((accs ?? []).filter((a: any) => a.active && roles.includes(a.role)).map((a: any) => a.username));
+  return (devices ?? []).filter((d: any) => ok.has(d.seller_id));
+}
+export async function notifyNewEmployee(db: any, employeeId: number, fullName: string, position: string) {
+  await sendToRoles(db, `staff:${employeeId}:${Date.now()}`, ['admin', 'executive'], 'Жаңа қызметкер', `${fullName} жүйеге тіркелді.\nЛауазымы: ${position}`).catch(e => console.error('New employee push failed', e));
+}
 type Who = { employee_id: number; role: string };
 async function sendToRoles(db: any, key: string, roles: string[], title: string, body: string) {
   // Dedupe: the event key is recorded once; repeated calls send nothing.
@@ -117,7 +131,7 @@ async function sendToRoles(db: any, key: string, roles: string[], title: string,
   const apiKey = process.env['LOVABLE_API_KEY'];
   const connectionKey = process.env['FIREBASE_MESSAGING_API_KEY'];
   if (!apiKey || !connectionKey) return 'not-configured';
-  const { data: devices } = await db.from('push_devices').select('device_token').eq('enabled', true).in('role', roles);
+  const devices = await recipients(db, roles);
   await Promise.all((devices ?? []).map(async (d: { device_token: string }) => {
     try {
       const res = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
@@ -154,7 +168,7 @@ export const notifyEvent = createServerFn({ method: 'POST' }).inputValidator(aut
   if (data.kind === 'open' && data.openingId) {
     const { data: o } = await db.from('store_openings').select('*').eq('opening_id', data.openingId).eq('employee_id', who.employee_id).maybeSingle();
     if (!o) return { status: 'not-found' };
-    await sendToRoles(db, `open:${o.opening_id}`, MANAGERS, 'Касса ашылды', `${o.full_name} кассаны сағат ${String(o.time).slice(0, 5)} ашты.`);
+    await sendToRoles(db, `open:${o.opening_id}`, MANAGERS, 'Касса ашылды', `Кассир: ${o.full_name}\nАшылу уақыты: ${o.date} ${String(o.time).slice(0, 5)}`);
   }
   if (data.kind === 'sale') {
     const { data: order } = await db.from('orders').select('*').eq('employee_id', who.employee_id).eq('status', 'Paid').order('order_id', { ascending: false }).limit(1).maybeSingle();

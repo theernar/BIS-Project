@@ -83,6 +83,8 @@ export const createStaff = createServerFn({ method: "POST" })
       if (e1) throw e1;
       const { error: e2 } = await db.from("employee_accounts").insert({ employee_id, auth_user_id: uid, username: e.username, role: e.role, active: e.active, phone: e.phone, birth_date: e.birth_date, gender: e.gender, start_date: e.start_date });
       if (e2) { await db.from("employees").delete().eq("employee_id", employee_id); throw e2; }
+      const { notifyNewEmployee } = await import('./push.functions');
+      await notifyNewEmployee(db, employee_id, e.full_name, POSITION[e.role]);
       return { employee_id };
     } catch (err) {
       await db.auth.admin.deleteUser(uid);
