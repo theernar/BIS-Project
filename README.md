@@ -1,26 +1,136 @@
-# Snapshot Scope Studio
+# Aza Market ERP
 
-Implement exactly the screenshot and nothing else
+A web-based CRM/ERP system for **Aza Market**, a phone-accessories store in Kazakhstan.
+It runs the store's daily work — cash register, sales, inventory, supplier deliveries,
+defective goods, staff and expenses — and shows the owner real revenue and stock at any moment.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live app:** https://snapshot-scope-studio-21.lovable.app
 
-**Live app**: https://snapshot-scope-studio-21.lovable.app
+> Goal of the system: the store always knows its real revenue and stock.
+> Key metric: sales completed as *Paid*, per day.
 
-## Build with Lovable
+## Features
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/845ab91a-d43c-48f2-bd4e-674675088687).
+| Section | What it does | Who |
+|---|---|---|
+| **Dashboard** (`/dashboard`) | Today's paid sales and total, monthly chart, low-stock warnings, store opening times | All |
+| **Products** (`/products`) | Catalog in 9 categories; search by name, model, brand, SKU or barcode; filters; dedicated product detail page | All (purchase price — managers only) |
+| **Sales / cash register** (`/sales`) | Open the register, record sales (Kaspi / Halyk / Cash), edit, cancel or refund own sales, close the register | All |
+| **Orders / procurement** (`/orders`) | Multi-product supplier orders, partial deliveries, stock updated only by the received difference, audit log | All |
+| **Defective goods** (`/defects`) | Write off defective units; loss = purchase price × quantity | All |
+| **Best seller** (`/reports/best-seller`) | Previous month's top seller by paid sales | All |
+| **Employees** (`/employees`) | Create accounts, edit roles, reset passwords, upload photos, delete accounts (sales history kept) | Managers |
+| **Monthly expenses** (`/expenses`) and **monthly report** (`/reports/previous-month`) | Expenses by category, revenue, best-selling product, defects | Managers |
+| **My account** (`/profile`) | Seller's completed days, salary (5 000 ₸ per day), bonuses (daily sales above 50 000 ₸), language, push notifications | All |
+| **Aza AI** | AI assistant in three modes (analytics, app help, recommendations), answers only from store data allowed for the user's role | All |
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Other capabilities:
+
+- **Three languages:** Kazakh, Russian, English, saved per user.
+- **Installable PWA:** works offline in read-only mode; financial changes are blocked without internet (nothing is queued).
+- **Push notifications** to managers: register opened or closed (with daily and monthly totals), new sale, low stock, new employee.
+
+## Roles and security
+
+| Role | Access |
+|---|---|
+| `seller` (Сатушы) | Sales, products, procurement, defects; sees and changes **only own sales**; never receives purchase prices, suppliers, expenses or customers |
+| `admin` (Администратор) | Everything, including employees, expenses and reports |
+| `executive` (Бизнестің бас басшысы) | Same as admin |
+
+- Sign-in with a username and password through Supabase Auth; accounts are created only by managers.
+- After 5 wrong passwords, sign-in is locked for 5 minutes.
+- The server issues a signed session token (HMAC-SHA256). Every request re-checks the account's role, active status and session version, so deactivation, role change or password reset ends old sessions immediately.
+- All database tables have Row Level Security enabled; only server code (service role) can access them.
+- Role rules are enforced **on the server**, not only in the UI (`src/lib/sync-policy.ts`).
+
+## Tech stack
+
+- **Frontend:** React 19, TanStack Router / Start (SSR + server functions), Tailwind CSS 4, shadcn/ui (Radix), Recharts
+- **Backend:** TanStack Start server functions, Supabase (PostgreSQL, Auth, Storage)
+- **Notifications:** Firebase Cloud Messaging
+- **AI:** Lovable AI Gateway
+- **Build & tests:** Vite 8, vite-plugin-pwa, Vitest, Testing Library, ESLint, Prettier
+- **Hosting:** Lovable Cloud
+
+## Architecture
+
+```
+Browser (React)                          Server functions                    Supabase
+───────────────                          ────────────────                    ────────
+crm-store: in-memory + localStorage  ──▶  pushChanges  ── role checks ──▶     PostgreSQL
+  copy of the database                    loadRemoteDB ── redaction ──◀      (RLS, service role only)
+  pure business logic (*-logic.ts)        loginSeller / verifyToken  ──▶     Auth
+  diffDB → only changed rows              employees.functions        ──▶     Storage (employee photos)
+  refresh every 5 s                       closeCashRegister → atomic SQL function + push outbox
+                                          askAza → role-scoped data snapshot → AI Gateway
+```
+
+1. All business rules (sales, stock, procurement, expenses, salaries) are **pure functions** in `src/lib/*-logic.ts`, so they are easy to test.
+2. The browser keeps a copy of the data, applies a change locally, computes the changed rows and sends only them to the server.
+3. The server verifies the session token, applies role rules and writes to Supabase. Every 5 seconds the browser reloads the shared data, so all devices stay in sync.
+4. Closing the cash register is one atomic database function (`close_cash_for_push`) that also queues notifications exactly once.
+
+### Database
+
+Main tables: `products`, `orders`, `order_items`, `defects`, `procurements`, `stock_movements`,
+`expenses`, `store_openings`, `employees`, `customers`.
+Server-only tables: `employee_accounts`, `login_attempts`, `push_devices`, `push_events`,
+`cash_push_events`, `cash_push_deliveries`, `low_stock_alerts`, `app_meta`.
+Schema history: `supabase/migrations/`.
+
+## Project structure
+
+```
+src/
+  routes/              pages (file-based routing)
+  components/crm/      app components (shell, product and procurement workspaces, AI assistant…)
+  components/ui/       shadcn/ui primitives
+  lib/
+    *-logic.ts         pure business logic (+ *.test.ts)
+    *-actions.ts       UI actions that apply logic to the store
+    *.functions.ts     server functions (auth, sync, employees, push, AI, preferences)
+    *.server.ts        server-only helpers (tokens, database sync, AI context)
+    sync-policy.ts     server-side role rules for data sync
+    crm-store.ts       client data store and sync
+    translations.json  KK / RU / EN dictionary
+  integrations/supabase/  Supabase clients and generated types
+supabase/migrations/   database schema
+public/                PWA manifest, icons, push service worker
+```
+
+## Running locally
+
+Requirements: [Bun](https://bun.sh) (or Node.js 20+ with npm).
+
+```sh
+bun install
+bun run dev        # development server
+bun run test       # unit tests (Vitest)
+bun run lint       # ESLint
+bun run build      # production build
+```
+
+Server functions need these environment variables (set in Lovable Cloud; the public ones are in `.env`):
+
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Supabase project (public) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server database access and session-token signing (**secret**) |
+| `LOVABLE_API_KEY` | AI Gateway and push connector (**secret**) |
+| `FIREBASE_MESSAGING_API_KEY` | Firebase push delivery (**secret**) |
+
+## Tests
+
+84 unit tests in 12 files cover the core business rules: sales and stock, procurement deltas,
+expenses and reports, store openings, seller salary and bonuses, push totals, offline policy,
+product catalog, role access rules and app routing.
+
+```sh
+bun run test
+```
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+The project is connected to [Lovable](https://lovable.dev/projects/845ab91a-d43c-48f2-bd4e-674675088687):
+commits pushed to `main` sync to the Lovable editor and vice versa.
