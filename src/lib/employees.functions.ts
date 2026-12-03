@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { storeToday } from "./crm-logic";
 
 export type StaffRole = "admin" | "seller" | "executive";
 const MANAGER = (r: string) => r === "admin" || r === "executive";
@@ -20,13 +21,13 @@ function clean(i: Partial<Base>): Base {
     birth_date: String(i.birth_date ?? ""),
     gender: i.gender === "male" || i.gender === "female" ? i.gender : null,
     role: i.role === "admin" || i.role === "executive" ? i.role : "seller",
-    start_date: String(i.start_date ?? "") || new Date().toISOString().slice(0, 10),
+    start_date: String(i.start_date ?? "") || storeToday(),
     active: i.active !== false,
     username: String(i.username ?? "").trim().toLowerCase(),
   };
   if (!v.full_name) throw new Error("Аты-жөнін енгізіңіз");
   if (!/^\+?[0-9 ()-]{7,30}$/.test(v.phone)) throw new Error("Телефон нөмірін дұрыс енгізіңіз");
-  if (!DATE_RE.test(v.birth_date) || v.birth_date > new Date().toISOString().slice(0, 10)) throw new Error("Туған күнін дұрыс енгізіңіз");
+  if (!DATE_RE.test(v.birth_date) || v.birth_date > storeToday()) throw new Error("Туған күнін дұрыс енгізіңіз");
   if (!DATE_RE.test(v.start_date)) throw new Error("Жұмысқа кірген күнін дұрыс енгізіңіз");
   if (!USER_RE.test(v.username)) throw new Error("Логин 3–32 таңба: кіші латын әріптері, сандар, . _ -");
   return v;

@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getSessionToken, useSession } from "@/lib/session";
 import { createStaff, deleteStaff, listStaff, resetStaffPassword, setStaffPhoto, updateStaff, type StaffAccount, type StaffRole } from "@/lib/employees.functions";
+import { storeToday } from "@/lib/crm-logic";
 import { ageFrom } from "@/lib/staff-logic";
 
 export const Route = createFileRoute("/employees")({
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/employees")({
 });
 
 type Form = { full_name: string; phone: string; birth_date: string; gender: "male" | "female" | ""; role: StaffRole; start_date: string; active: boolean; username: string; password: string; confirm: string; photo: string | null; photoChanged: boolean };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => storeToday();
 const blank = (): Form => ({ full_name: "", phone: "", birth_date: "", gender: "", role: "seller", start_date: today(), active: true, username: "", password: "", confirm: "", photo: null, photoChanged: false });
 const fieldCls = "h-11 rounded-xl";
 const brandBtn = "h-10 rounded-xl bg-accent px-4 font-semibold text-accent-foreground shadow-glow transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:brightness-95 active:translate-y-0 active:scale-[0.98]";

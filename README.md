@@ -4,9 +4,9 @@ A web-based CRM/ERP system for **Aza Market**, a phone-accessories store in Kaza
 It runs the store's daily work — cash register, sales, inventory, supplier deliveries,
 defective goods, staff and expenses — and shows the owner real revenue and stock at any moment.
 
-**Live app:** https://snapshot-scope-studio-21.lovable.app
+**Live app:** https://aza-market.lovable.app/
 
-> Goal of the system: the store always knows its real revenue and stock.
+> Goal of the system: the store always knows its real revenuend stock.
 > Key metric: sales completed as *Paid*, per day.
 
 ## Features
@@ -122,7 +122,7 @@ Server functions need these environment variables (set in Lovable Cloud; the pub
 
 ## Tests
 
-84 unit tests in 12 files cover the core business rules: sales and stock, procurement deltas,
+83 unit tests in 12 files cover the core business rules: sales and stock, procurement deltas,
 expenses and reports, store openings, seller salary and bonuses, push totals, offline policy,
 product catalog, role access rules and app routing.
 

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/crm/AppShell";
 import { SalesChart } from "@/components/crm/SalesChart";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { useDB } from "@/lib/crm-store";
-import { money, monthStats, orderTotal, STATUS_LABEL, payLabel, SELLER_COMMISSION_RATE } from "@/lib/crm-logic";
+import { money, monthStats, storeToday, orderTotal, STATUS_LABEL, payLabel, SELLER_COMMISSION_RATE } from "@/lib/crm-logic";
 import { isAdmin, useSession } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -122,7 +122,7 @@ function AdminProfile() {
   if (!session) return null;
   const eid = session.employee_id;
   const emp = db.employees.find((e) => e.employee_id === eid);
-  const month = new Date().toISOString().slice(0, 7);
+  const month = storeToday().slice(0, 7);
   const st = monthStats(db, month, eid);
   const earnings = SELLER_COMMISSION_RATE === null ? null : st.revenue * SELLER_COMMISSION_RATE;
   const history = db.orders.filter((o) => o.employee_id === eid).sort((a, b) => b.order_date.localeCompare(a.order_date) || b.order_id - a.order_id);

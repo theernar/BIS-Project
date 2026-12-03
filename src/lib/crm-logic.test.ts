@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderTotal, setOrderStatus, validateItem, todaySales, localDate } from "./crm-logic";
+import { orderTotal, setOrderStatus, validateItem, todaySales, storeToday } from "./crm-logic";
 import { seed } from "./crm-seed";
 
 describe("order rules", () => {
@@ -79,8 +79,10 @@ describe("today's dashboard sales", () => {
     expect(todaySales(seed, "2099-01-01").total).toBe(0);
     expect(todaySales(seed, "2099-01-01").transactions).toEqual([]);
   });
-  it("uses the local calendar date rather than a UTC date", () => {
-    expect(localDate(new Date(2026, 10, 9, 0, 15))).toBe("2026-11-09");
+  it("uses the store's Asia/Almaty date, not UTC or the device's zone", () => {
+    expect(storeToday(new Date("2026-11-08T19:15:00Z"))).toBe("2026-11-09"); // 00:15 in Almaty, still the 8th in UTC
+    expect(storeToday(new Date("2026-11-09T18:30:00Z"))).toBe("2026-11-09"); // 23:30 in Almaty
+    expect(storeToday(new Date("2026-11-30T20:00:00Z")).slice(0, 7)).toBe("2026-12"); // new month starts at local midnight
   });
 });
 

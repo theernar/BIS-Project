@@ -1,5 +1,5 @@
 import { t } from "./i18n-core";
-import { localDate, monthStats, nextId, orderTotal, type DB, type Defect } from "./crm-logic";
+import { monthStats, storeToday, nextId, orderTotal, type DB, type Defect } from "./crm-logic";
 
 export type Expense = { expense_id: number; title: string; description: string; category: string; amount: number; expense_date: string };
 export const EXPENSE_CATEGORIES = ["Жалдау", "Коммуналдық", "Жалақы", "Тауар сатып алу", "Жеткізу", "Жарнама", "Шаруашылық", "Басқа"];
@@ -8,9 +8,10 @@ export const EXPENSE_CATEGORIES = ["Жалдау", "Коммуналдық", "Ж
 export const BONUS_THRESHOLD = 50000;
 export const DINNER_THRESHOLD = 70000;
 
-/** Previous calendar month as YYYY-MM. */
-export function previousMonth(date = new Date()) {
-  return localDate(new Date(date.getFullYear(), date.getMonth() - 1, 1)).slice(0, 7);
+/** Previous calendar month (YYYY-MM) of a store date, by default today in Asia/Almaty. */
+export function previousMonth(today = storeToday()) {
+  const [y = 0, m = 1] = today.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
 export const monthExpenses = (db: DB, month: string) =>

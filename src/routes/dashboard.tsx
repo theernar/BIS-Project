@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Boxes, Coins, ShoppingCart, TrendingUp, Users } from "lucide-react";
 import { useDB } from "@/lib/crm-store";
 import { bestSellerReport, previousMonth } from "@/lib/expense-logic";
-import { monthStats, inventoryValue, todaySales, localDate, isLowStock, money, orderTotal, STATUS_LABEL } from "@/lib/crm-logic";
+import { monthStats, inventoryValue, todaySales, storeToday, isLowStock, money, orderTotal, STATUS_LABEL } from "@/lib/crm-logic";
 import { Pill, statusTone } from "@/components/crm/EntityPage";
 import { PageHeader } from "@/components/crm/AppShell";
 import { SalesChart } from "@/components/crm/SalesChart";
@@ -36,7 +36,7 @@ function Dashboard() {
   const [openingsOpen, setOpeningsOpen] = useState(false);
   const lastOpening = openings[0];
   const prev = bestSellerReport(db, previousMonth());
-  const month = localDate().slice(0, 7);
+  const month = storeToday().slice(0, 7);
   const ms = monthStats(db, month);
   const topP = ms.products[0];
   const topProd = topP && db.products.find((p) => p.product_id === topP.product_id);

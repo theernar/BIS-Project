@@ -1,4 +1,5 @@
 import { t } from "./i18n-core";
+import { almatyParts } from "./opening-logic";
 import type { ProcurementGroup, StockMovement } from "./procurement-logic";
 
 export type Customer = { customer_id: number; company_name: string; email: string; city: string };
@@ -180,7 +181,7 @@ export function validateItem(db: DB, item: Omit<OrderItem, "order_item_id">, edi
   if (isLocked(order.status)) return `«${STATUS_LABEL[order.status]}${t("» тапсырысының тауарларын өзгертуге болмайды")}`;
   const p = db.products.find((p) => p.product_id === item.product_id);
   if (!p) return t("Бар тауарды таңдаңыз");
-  if (!(item.quantity > 0) || !Number.isInteger(item.quantity)) return "Quantity must be a positive whole number";
+  if (!(item.quantity > 0) || !Number.isInteger(item.quantity)) return t("Саны оң бүтін сан болуы керек");
   if (!(item.unit_price >= 0)) return t("Бірлік бағасы 0 немесе одан көп болуы керек");
   const already = db.order_items
     .filter((i) => i.order_id === item.order_id && i.product_id === item.product_id && i.order_item_id !== editingId)
@@ -255,8 +256,9 @@ export function completeSale(db: DB, s: SaleInput, editOrderId?: number): { db: 
   return { db: withTotals(r.db), order_id };
 }
 
-export const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const today = () => localDate();
+/** Today's date (YYYY-MM-DD) in the store's time zone, Asia/Almaty — whatever zone the device is set to. */
+export const storeToday = (at = new Date()) => almatyParts(at).date;
+const today = () => storeToday();
 
 /** Today's completed sales, one transaction per order, with totals from all its lines. */
 export function todaySales(db: DB, date = today()) {

@@ -7,8 +7,9 @@ const base = (): DB => withTotals({ ...seed, expenses: [] });
 
 describe("expense reports", () => {
   it("previous calendar month, incl. January rollover", () => {
-    expect(previousMonth(new Date(2026, 10, 11))).toBe("2026-10");
-    expect(previousMonth(new Date(2026, 0, 31))).toBe("2025-12");
+    expect(previousMonth("2026-11-11")).toBe("2026-10");
+    expect(previousMonth("2026-01-31")).toBe("2025-12");
+    expect(previousMonth("2026-10-01")).toBe("2026-09");
   });
   it("net profit = turnover − expenses of the same month; edits/deletes update it", () => {
     let db = base();

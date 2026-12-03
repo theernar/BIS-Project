@@ -13,7 +13,7 @@ import { Pill } from "@/components/crm/EntityPage";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { getDB, setDB, useDB } from "@/lib/crm-store";
-import { defectLoss, money, registerDefect, removeDefect, type Defect } from "@/lib/crm-logic";
+import { defectLoss, money, storeToday, registerDefect, removeDefect, type Defect } from "@/lib/crm-logic";
 import { useIsAdmin, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/defects")({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/defects")({
   component: DefectsPage,
 });
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => storeToday();
 
 function DefectsPage() {
   useLanguage();

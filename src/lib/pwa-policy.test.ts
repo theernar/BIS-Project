@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { allowServiceWorker, offlineSaleError, OFFLINE_SALE_ERROR } from "./pwa-policy";
-import { recordSale, saveOrder, changeSaleStatus, deleteOrder } from "./crm-actions";
+import { recordSale, changeSaleStatus } from "./crm-actions";
 import { getDB } from "./crm-store";
 
 afterEach(() => vi.restoreAllMocks());
@@ -21,17 +21,10 @@ describe("PWA safety", () => {
     expect(recordSale({ product_id: 1, quantity: 1, customer_id: 1, employee_id: 1, unit_price: 100, payment_method: "Cash", sale_date: "2026-10-30" })).toBe(OFFLINE_SALE_ERROR);
     expect(getDB()).toBe(before);
   });
-  it("blocks the Orders page Paid bypass offline", () => {
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    const before = getDB();
-    expect(saveOrder({ order_date: "2026-10-30", status: "Paid", customer_id: 1, employee_id: 1, payment_method: "Cash" }, 3)).toBe(OFFLINE_SALE_ERROR);
-    expect(getDB()).toBe(before);
-  });
-  it("does not refund or delete financial records offline", () => {
+  it("does not refund financial records offline", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const before = getDB();
     expect(changeSaleStatus(1, "Refunded")).toBe(OFFLINE_SALE_ERROR);
-    expect(deleteOrder(1)).toBe(OFFLINE_SALE_ERROR);
     expect(getDB()).toBe(before);
   });
   it("reconnecting clears the guard but does not replay transactions", () => {

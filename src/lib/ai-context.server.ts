@@ -1,6 +1,7 @@
 /** Builds a role-scoped, factual snapshot of Aza Market data for the Aza AI assistant. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { TokenPayload } from "./session-token.server";
+import { LOW_STOCK_THRESHOLD } from "./crm-logic";
 
 const day = (d: string | Date) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Asia/Almaty" });
 const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0));
@@ -56,7 +57,8 @@ export async function buildAiContext(who: TokenPayload) {
     },
     inventory: {
       product_count: products.length,
-      low_stock_under_10: products.filter((p) => p.stock_qty < 10).map((p) => ({ name: p.name, stock: p.stock_qty })),
+      low_stock_threshold: LOW_STOCK_THRESHOLD,
+      low_stock: products.filter((p) => p.stock_qty < LOW_STOCK_THRESHOLD).map((p) => ({ name: p.name, stock: p.stock_qty })),
       products: products.map((p) => ({ name: p.name, category: p.category, brand: p.brand, price: Number(p.price), stock: p.stock_qty, ...(manager ? { cost_price: Number(p.cost_price) } : {}) })),
       ...(manager ? { stock_value_at_cost: sum(products.map((p) => p.stock_qty * Number(p.cost_price))) } : {}),
     },

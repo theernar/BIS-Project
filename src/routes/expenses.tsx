@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useDB } from "@/lib/crm-store";
-import { localDate, money } from "@/lib/crm-logic";
+import { money, storeToday } from "@/lib/crm-logic";
 import { EXPENSE_CATEGORIES, expensesTotal, monthExpenses, type Expense } from "@/lib/expense-logic";
 import { deleteExpense, saveExpense } from "@/lib/expense-actions";
 
@@ -36,7 +36,7 @@ type Form = { id?: number; title: string; description: string; category: string;
 function ExpensesPage() {
   useLanguage();
   const db = useDB();
-  const month = localDate().slice(0, 7);
+  const month = storeToday().slice(0, 7);
   const rows = monthExpenses(db, month);
   const total = expensesTotal(rows);
   const [form, setForm] = useState<Form | null>(null);
@@ -44,7 +44,7 @@ function ExpensesPage() {
 
   const open = (e?: Expense) => {
     setErr("");
-    setForm(e ? { id: e.expense_id, title: e.title, description: e.description, category: e.category, amount: String(e.amount), expense_date: e.expense_date } : { title: "", description: "", category: "", amount: "", expense_date: localDate() });
+    setForm(e ? { id: e.expense_id, title: e.title, description: e.description, category: e.category, amount: String(e.amount), expense_date: e.expense_date } : { title: "", description: "", category: "", amount: "", expense_date: storeToday() });
   };
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault();

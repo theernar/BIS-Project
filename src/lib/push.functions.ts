@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { canRegisterPush, closingTotals } from './push-logic';
-import type { DB } from './crm-logic';
+import { LOW_STOCK_THRESHOLD, type DB } from './crm-logic';
 import type { StoreOpening } from './opening-logic';
 const auth = z.object({ token: z.string().min(1) });
 export const registerPushDevice = createServerFn({ method: 'POST' }).inputValidator(auth.extend({ deviceToken: z.string().min(20).max(4096), enabled: z.boolean() })).handler(async ({ data }) => {
@@ -154,8 +154,8 @@ async function checkLowStock(db: any) {
   const { data: alerts } = await db.from('low_stock_alerts').select('product_id');
   const flagged = new Set((alerts ?? []).map((a: { product_id: number }) => a.product_id));
   for (const p of products ?? []) {
-    if (p.stock_qty >= 10 && flagged.has(p.product_id)) await db.from('low_stock_alerts').delete().eq('product_id', p.product_id);
-    if (p.stock_qty < 10 && !flagged.has(p.product_id)) {
+    if (p.stock_qty >= LOW_STOCK_THRESHOLD && flagged.has(p.product_id)) await db.from('low_stock_alerts').delete().eq('product_id', p.product_id);
+    if (p.stock_qty < LOW_STOCK_THRESHOLD && !flagged.has(p.product_id)) {
       const { data: ins } = await db.from('low_stock_alerts').upsert({ product_id: p.product_id }, { onConflict: 'product_id', ignoreDuplicates: true }).select('product_id');
       if (ins?.length) await sendToRoles(db, `low:${p.product_id}:${Date.now()}`, ['admin', 'executive', 'seller'], 'Тауар қоры азайды', `${p.name} тауарының қоймада қалған саны: ${p.stock_qty} дана. Тауар қорын толықтыру қажет.`);
     }
