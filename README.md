@@ -1,5 +1,7 @@
 # Aza Market ERP
 
+[![Tests](https://github.com/theernar/BIS-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/theernar/BIS-Project/actions/workflows/tests.yml)
+
 A web-based CRM/ERP system for **Aza Market**, a phone-accessories store in Kazakhstan.
 It runs the store's daily work — cash register, sales, inventory, supplier deliveries,
 defective goods, staff and expenses — and shows the owner real revenue and stock at any moment.
