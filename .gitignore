@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Environment files with secrets (keep only the template)
+.env
+.env.*
+!.env.example
