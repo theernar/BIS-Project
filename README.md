@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | **Lecture** | Friday, 13:00–16:00 |
-| **Group** | 13 — CRM |
-| **Team** | 13 |
+| **Group** | 13 |
+| **Team** | CRM |
 | **Project** | Aza Market |
 
 ## Team
