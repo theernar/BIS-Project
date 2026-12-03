@@ -76,4 +76,4 @@ The synchronization layer maps the application collections `products`, `orders`,
 4. Update generated database types if the schema changes.
 5. Run the project checks (`npm run lint`, `npm test`, and `npm run build`) before merging.
 
-Never place service-role keys, passwords, or other private credentials in source control. Keep local environment files out of Git and provide only placeholder values in any committed example file.
+
