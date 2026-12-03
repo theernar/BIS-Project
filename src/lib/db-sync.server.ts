@@ -53,6 +53,19 @@ export async function applyChanges(changes: Changes) {
   }
 }
 
+/** Current rows a seller's change set touches, for the checks in sync-policy.ts. */
+export async function loadExisting(ids: Record<"orders" | "order_items" | "products" | "defects", number[]>) {
+  const out = { orders: new Map(), order_items: new Map(), products: new Map(), defects: new Map() } as Record<keyof typeof ids, Map<number, Record<string, unknown>>>;
+  await Promise.all((Object.keys(ids) as (keyof typeof ids)[]).map(async (t) => {
+    const wanted = [...new Set(ids[t].filter(Number.isFinite))];
+    if (!wanted.length) return;
+    const { data, error } = await db().from(t).select("*").in(TABLES[t], wanted);
+    if (error) throw new Error(`${t}: ${error.message}`);
+    for (const r of data ?? []) out[t].set(Number(r[TABLES[t]]), fromRow(t, r));
+  }));
+  return out;
+}
+
 /** One-time copy of a browser's records into Supabase (first browser wins). */
 export async function importOnce(all: Record<string, Record<string, unknown>[]>) {
   const { data } = await db().from("app_meta").select("value").eq("key", "imported").maybeSingle();
