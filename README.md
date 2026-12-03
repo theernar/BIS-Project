@@ -1,6 +1,34 @@
-# Aza Market ERP
+# Aza Market
 
 [![Tests](https://github.com/theernar/BIS-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/theernar/BIS-Project/actions/workflows/tests.yml)
+
+| | |
+|---|---|
+| **Lecture** | Friday, 13:00–16:00 |
+| **Group** | 13 |
+| **Team** | CRM |
+| **Project** | Aza Market |
+
+## Team
+
+| Student ID | GitHub | Contribution |
+|---|---|---|
+| 24B031716 |[ak1bolatova] (https://github.com/ak1bolatova) — | Data & Database |
+| 24B031739 | [MargulanYe](https://github.com/MargulanYe) | Architecture & Security: security review of sign-in and employee accounts, `docs/security.md`, `docs/architecture.md`, `.env.example`, `AI_USAGE.md` |
+| 24B032150 | [kozhamuratoval](https://github.com/kozhamuratoval) | Testing, Analytics & Integration: unit tests and GitHub Actions test pipeline, server-side role access rules (`src/lib/sync-policy.ts`), store-date and other bug fixes, README |
+| 24B030283 | [madaatai] (https://github.com/madaatai)— | Systems Analysis & Requirements |
+| 24B032169 | [theernar](https://github.com/theernar) | Application & Development: application development, `docs/database-architecture.md` |
+
+## Demo components
+
+| Component | Status | Where |
+|---|---|---|
+| 5+ functions | ✅ Works | Cash register and sales, products, procurement, defective goods, employees, expenses, monthly reports, Aza AI assistant |
+| Multi-language | ✅ Works | Kazakh, Russian, English; chosen in *My account* and saved per user (`src/lib/translations.json`) |
+| Search | ✅ Works | Products: search by name, model, brand, SKU or barcode, plus filters by category, platform, brand, model, stock and price |
+| Admin panel | ✅ Works | Admin-only sections: Employees (accounts, roles, passwords, photos), Monthly expenses, Monthly report; access checked on the server |
+
+## About the system
 
 A web-based CRM/ERP system for **Aza Market**, a phone-accessories store in Kazakhstan.
 It runs the store's daily work — cash register, sales, inventory, supplier deliveries,
@@ -8,7 +36,7 @@ defective goods, staff and expenses — and shows the owner real revenue and sto
 
 **Live app:** https://aza-market.lovable.app/
 
-> Goal of the system: the store always knows its real revenuend stock.
+> Goal of the system: the store always knows its real revenue and stock.
 > Key metric: sales completed as *Paid*, per day.
 
 ## Features
@@ -99,6 +127,9 @@ src/
   integrations/supabase/  Supabase clients and generated types
 supabase/migrations/   database schema
 public/                PWA manifest, icons, push service worker
+docs/                  project documentation (architecture, security, database)
+.github/workflows/     automatic type check and tests on every push
+AI_USAGE.md            how AI tools were used and checked
 ```
 
 ## Running locally
@@ -106,6 +137,7 @@ public/                PWA manifest, icons, push service worker
 Requirements: [Bun](https://bun.sh) (or Node.js 20+ with npm).
 
 ```sh
+cp .env.example .env   # then fill in the values (see the table below)
 bun install
 bun run dev        # development server
 bun run test       # unit tests (Vitest)
@@ -113,7 +145,7 @@ bun run lint       # ESLint
 bun run build      # production build
 ```
 
-Server functions need these environment variables (set in Lovable Cloud; the public ones are in `.env`):
+Environment variables (the real values are set in Lovable Cloud and are never committed; `.env` is not in the repository):
 
 | Variable | Purpose |
 |---|---|
