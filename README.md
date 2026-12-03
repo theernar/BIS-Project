@@ -126,6 +126,7 @@ src/
     translations.json  KK / RU / EN dictionary
   integrations/supabase/  Supabase clients and generated types
 supabase/migrations/   database schema
+supabase/seed/         repeatable demo data
 public/                PWA manifest, icons, push service worker
 docs/                  project documentation (architecture, security, database)
 .github/workflows/     automatic type check and tests on every push
