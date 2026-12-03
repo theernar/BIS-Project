@@ -5,18 +5,18 @@
 | | |
 |---|---|
 | **Lecture** | Friday, 13:00–16:00 |
-| **Group** | 13 |
-| **Team** | CRM |
+| **Group** | 13 — CRM |
+| **Team** | 13 |
 | **Project** | Aza Market |
 
 ## Team
 
 | Student ID | GitHub | Contribution |
 |---|---|---|
-| 24B031716 |[ak1bolatova] (https://github.com/ak1bolatova) — | Data & Database |
+| 24B031716 | [ak1bolatova](https://github.com/ak1bolatova) | Data & Database |
 | 24B031739 | [MargulanYe](https://github.com/MargulanYe) | Architecture & Security: security review of sign-in and employee accounts, `docs/security.md`, `docs/architecture.md`, `.env.example`, `AI_USAGE.md` |
 | 24B032150 | [kozhamuratoval](https://github.com/kozhamuratoval) | Testing, Analytics & Integration: unit tests and GitHub Actions test pipeline, server-side role access rules (`src/lib/sync-policy.ts`), store-date and other bug fixes, README |
-| 24B030283 | [madaatai] (https://github.com/madaatai)— | Systems Analysis & Requirements |
+| 24B030283 | [madaatai](https://github.com/madaatai) | Systems Analysis & Requirements |
 | 24B032169 | [theernar](https://github.com/theernar) | Application & Development: application development, `docs/database-architecture.md` |
 
 ## Demo components
