@@ -1,0 +1,42 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Business Owner" as Owner
+actor Administrator as Admin
+actor Seller
+
+rectangle "Aza Market ERP" {
+
+    usecase "Sign in" as U1
+    usecase "View dashboard" as U2
+    usecase "View financial reports" as U3
+    usecase "Use Aza AI" as U4
+    usecase "Manage products" as U5
+    usecase "Manage employees" as U6
+    usecase "Manage purchase orders" as U7
+    usecase "Record expenses" as U8
+    usecase "Search and filter products" as U9
+    usecase "Register sales" as U10
+    usecase "Register defective products" as U11
+    usecase "View personal profile" as U12
+}
+
+Owner -- U1
+Owner -- U2
+Owner -- U3
+Owner -- U4
+
+Admin -- U1
+Admin -- U5
+Admin -- U6
+Admin -- U7
+Admin -- U8
+
+Seller -- U1
+Seller -- U9
+Seller -- U10
+Seller -- U11
+Seller -- U12
+
+@enduml
