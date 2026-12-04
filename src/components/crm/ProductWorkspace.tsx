@@ -171,7 +171,8 @@ export function ProductWorkspace({ productId }: { productId?: string }) {
         <div className="mb-5 flex items-center gap-3 rounded-3xl bg-warning px-5 py-4 text-sm text-warning-foreground">
           <AlertTriangle className="h-5 w-5 shrink-0" />
           <span>
-            <b>{low.length}{t(" тауар")}</b> {LOW_STOCK_THRESHOLD}{t(" данадан аз:")}{" "}
+            <b>{t("Қоры аз тауарлар")}</b>{" "}
+            ({t("Аз мөлшерде")}: {LOW_STOCK_THRESHOLD}){" — "}
             {low.map((p) => p.name).join(", ")}
           </span>
         </div>
