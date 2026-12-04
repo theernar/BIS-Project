@@ -38,3 +38,14 @@ AI tool: Claude Code (model Claude Opus 5.5) working in my local copy of the rep
 | Database tests | Claude | An SQL file with 7 tests for demo data, order totals, constraints, relationships and Row Level Security | I ran the tests on a test database; they finished without errors |
 | Git setup and repository files | Claude | Git commands, README and AI usage text | I fixed my git email and committed the files from my account |
 | Individual report | Claude | Draft text for the report sections | I edited the draft to match my own work |
+
+## Ataibekova Madina (24B030283): System Analysis & Requirements
+
+| Task | AI tool | What AI gave me | What I checked or changed |
+|---|---|---|---|
+| Aim and objectives (`docs/aim-and-objectives.md`) | ChatGPT | Helped me define the project aim and five objectives based on the ERP system features. | I compared the objectives with our platform features and project requirements. |
+| Competitor analysis (`docs/competitor-analysis.md`) | ChatGPT | Suggested a comparison of ERP systems and their features. | I reviewed the comparison based on the needs of our phone accessories store. External competitor claims still need verification. |
+| SWOT analysis (`docs/swot-analysis.md`) | ChatGPT | Suggested strengths, weaknesses, opportunities and threats for our project. | I reviewed the suggested factors based on our project features and limitations. |
+| UML use-case diagram (`docs/use-case-diagram.puml`) | ChatGPT | Generated PlantUML code with three actors and 12 use cases. | I checked the actors, use cases and system functions. Actual role permissions still need verification. |
+| Low-stock notification bug | ChatGPT | Helped me identify the cause of incorrect Russian notification formatting and suggested code changes. | I located the relevant code in `ProductWorkspace.tsx`, updated `translations.json` and committed both changes from my GitHub account. Automated tests passed for the translation update. Final UI testing is pending deployment. |
+| Individual report | ChatGPT | Helped me prepare the report structure and improve the English wording. | I added my actual GitHub commit links and reviewed the report to make sure it reflected my contribution. |
