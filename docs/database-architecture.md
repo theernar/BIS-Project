@@ -9,7 +9,6 @@ The schema is defined by the ordered SQL migrations in `supabase/migrations/`. A
 ## Products Management
 
 The `public.products` table stores the product catalogue and current inventory.
-
 | Column | Purpose |
 | --- | --- |
 | `product_id` | Primary key identifying a product |
