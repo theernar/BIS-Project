@@ -28,3 +28,13 @@ AI tool: Claude Code (model Claude Opus 5.5) working in my local copy of the rep
 | Automatic tests on GitHub (`.github/workflows/tests.yml`) | Claude Code | A GitHub Actions workflow that runs the type check and all unit tests on every push, and a Tests badge in the README | I watched the runs in the GitHub Actions tab. The pipeline is green, and it failed correctly when a teammate's commit removed `LoginScreen.tsx`, which showed that the check works |
 | README | Claude Code | A README written from the code: features, roles, architecture, run steps, tests; later the team block and the status of the 4 demo components | I gave the team data (lecture time, group, team, student IDs) and edited the group/team rows and GitHub links myself. AI removed one claim that was not true in the code (a stock history tab on the product page) |
 | Checking the repository against the end-term requirements | Claude Code | A list of what is done and what is missing (docs, seed data, `.env.example`, AI usage sections, commits of each member) | I used the list to plan my own part; each member does their own part from their own account |
+
+## 24B031716 (ak1bolatova): Data & Database
+
+| Task | AI tool | What AI gave me | What I checked or changed |
+|---|---|---|---|
+| ER diagram (`docs/er-diagram.md`) | Claude | A diagram of tables and relationships based on the migrations | I added it to the repository |
+| Database architecture document | Claude | Added text about relationships, other tables, data integrity and limitations to the document first written by a teammate | I added the updated document to the repository |
+| Database tests | Claude | An SQL file with 7 tests for demo data, order totals, constraints, relationships and Row Level Security | I ran the tests on a test database; they finished without errors |
+| Git setup and repository files | Claude | Git commands, README and AI usage text | I fixed my git email and committed the files from my account |
+| Individual report | Claude | Draft text for the report sections | I edited the draft to match my own work |

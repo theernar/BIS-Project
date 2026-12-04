@@ -113,6 +113,7 @@ Schema history: `supabase/migrations/`.
 
 ```
 src/
+src/
   routes/              pages (file-based routing)
   components/crm/      app components (shell, product and procurement workspaces, AI assistant…)
   components/ui/       shadcn/ui primitives
@@ -126,9 +127,11 @@ src/
     translations.json  KK / RU / EN dictionary
   integrations/supabase/  Supabase clients and generated types
 supabase/migrations/   database schema
-supabase/seed/         repeatable demo data
+seed/                  repeatable demo data
+tests/                 SQL database tests
 public/                PWA manifest, icons, push service worker
-docs/                  project documentation (architecture, security, database)
+docs/                  aim and objectives, competitors, SWOT, use-case and ER diagrams,
+                       architecture, security, database
 .github/workflows/     automatic type check and tests on every push
 AI_USAGE.md            how AI tools were used and checked
 ```
