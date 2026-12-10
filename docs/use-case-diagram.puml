@@ -2,41 +2,50 @@
 left to right direction
 skinparam packageStyle rectangle
 
-actor "Business Owner" as Owner
-actor Administrator as Admin
 actor Seller
+actor Administrator as Admin
+actor "Business Owner" as Owner
+
+' Roles in code: seller, admin, executive (src/lib/session.ts isAdmin).
+' admin and executive have the same permissions; the owner inherits everything.
+Seller <|- Admin
+Admin <|- Owner
 
 rectangle "Aza Market ERP" {
-
     usecase "Sign in" as U1
     usecase "View dashboard" as U2
-    usecase "View financial reports" as U3
-    usecase "Use Aza AI" as U4
-    usecase "Manage products" as U5
-    usecase "Manage employees" as U6
-    usecase "Manage purchase orders" as U7
-    usecase "Record expenses" as U8
-    usecase "Search and filter products" as U9
-    usecase "Register sales" as U10
-    usecase "Register defective products" as U11
-    usecase "View personal profile" as U12
+    usecase "Open / close cash register" as U3
+    usecase "Register sales" as U4
+    usecase "Search & filter products" as U5
+    usecase "Add / edit products" as U6
+    usecase "Create purchase orders &\nrecord deliveries" as U7
+    usecase "Register defective products" as U8
+    usecase "Ask Aza AI" as U9
+    usecase "View profile, salary & language" as U10
+    usecase "View best seller of the month" as U11
+    usecase "Receive low-stock notifications" as U12
+
+    usecase "Manage employees & roles" as A1
+    usecase "Record monthly expenses" as A2
+    usecase "View previous-month report" as A3
+    usecase "See purchase prices & suppliers" as A4
 }
 
-Owner -- U1
-Owner -- U2
-Owner -- U3
-Owner -- U4
-
-Admin -- U1
-Admin -- U5
-Admin -- U6
-Admin -- U7
-Admin -- U8
-
 Seller -- U1
+Seller -- U2
+Seller -- U3
+Seller -- U4
+Seller -- U5
+Seller -- U6
+Seller -- U7
+Seller -- U8
 Seller -- U9
 Seller -- U10
 Seller -- U11
 Seller -- U12
 
+Admin -- A1
+Admin -- A2
+Admin -- A3
+Admin -- A4
 @enduml
