@@ -6,7 +6,7 @@ BEGIN;
 INSERT INTO public.customers (customer_id, company_name, email, city) VALUES
   (101, 'Aldar Electronics', 'aldar@example.kz', 'Almaty'),
   (102, 'Nurai Telecom', 'nurai@example.kz', 'Astana'),
-  (103, 'Komek Retail', 'komek@example.kz', 'Shymkent')
+  (9003, 'Komek Retail', 'komek@example.kz', 'Shymkent')
 ON CONFLICT (customer_id) DO UPDATE SET
   company_name = EXCLUDED.company_name,
   email = EXCLUDED.email,
@@ -29,11 +29,11 @@ INSERT INTO public.products (
    'Мягкий силиконовый чехол для iPhone 15.', 'iPhone', 'Aza', ARRAY['iPhone 15'], 'AZ-IPH15-CASE', '860000101001'),
   (102, 'Samsung 25W Charger', 'Зарядтау құрылғылары', 12900, 7600, 16, 'Tech KZ',
    'Быстрая зарядка 25 Вт с кабелем USB-C.', 'Samsung', 'Samsung', ARRAY['Galaxy S24', 'Galaxy S23'], 'AZ-SM25-CH', '860000102002'),
-  (103, 'Power Bank 20000 mAh', 'Power Bank', 24900, 16800, 9, 'Smart Distribution',
+  (9003, 'Power Bank 20000 mAh', 'Power Bank', 24900, 16800, 9, 'Smart Distribution',
    'Портативный аккумулятор на 20000 мА·ч.', 'Universal', 'Baseus', ARRAY[]::text[], 'AZ-PB20', '860000103003'),
-  (104, 'Tempered Glass 3D', 'Қорғаныш әйнектер', 5900, 2800, 42, 'KZ Mobile Supply',
+  (9004, 'Tempered Glass 3D', 'Қорғаныш әйнектер', 5900, 2800, 42, 'KZ Mobile Supply',
    'Закаленное защитное стекло с усиленными краями.', 'Universal', 'Aza', ARRAY[]::text[], 'AZ-GLASS-3D', '860000104004'),
-  (105, 'USB-C to Lightning Cable', 'Кабельдер', 8900, 4900, 24, 'Cable House',
+  (9005, 'USB-C to Lightning Cable', 'Кабельдер', 8900, 4900, 24, 'Cable House',
    'Кабель USB-C — Lightning длиной 1 метр.', 'Universal', 'Aza', ARRAY[]::text[], 'AZ-C2L-1M', '860000105005')
 ON CONFLICT (product_id) DO UPDATE SET
   name = EXCLUDED.name,
@@ -78,8 +78,21 @@ ON CONFLICT (order_item_id) DO UPDATE SET
 INSERT INTO public.expenses (
   expense_id, title, description, category, amount, expense_date
 ) VALUES
-  (101, 'Аренда витрины', 'Демо-расход за текущий период', 'Аренда', 120000, CURRENT_DATE),
-  (102, 'Упаковка', 'Пакеты и коробки', 'Расходные материалы', 18500, CURRENT_DATE - 1)
+  -- Spread over the current month, never later than today.
+  (101, 'Аренда витрины', 'Демо-расход за текущий период', 'Жалдау', 120000, CURRENT_DATE),
+  (102, 'Упаковка', 'Пакеты и коробки', 'Шаруашылық', 18500, CURRENT_DATE - 1),
+  (9003, 'Аренда склада', 'Подсобное помещение', 'Жалдау', 45000, date_trunc('month', CURRENT_DATE)::date),
+  (9004, 'Электричество', 'Счёт за месяц', 'Коммуналдық', 14200, LEAST(date_trunc('month', CURRENT_DATE)::date + 2, CURRENT_DATE)),
+  (9005, 'Интернет и связь', 'Тариф магазина', 'Коммуналдық', 9900, LEAST(date_trunc('month', CURRENT_DATE)::date + 2, CURRENT_DATE)),
+  (9006, 'Вода и уборка', 'Вывоз мусора, вода', 'Коммуналдық', 6500, LEAST(date_trunc('month', CURRENT_DATE)::date + 4, CURRENT_DATE)),
+  (9007, 'Аванс продавцу', 'Аванс за первую половину месяца', 'Жалақы', 60000, LEAST(date_trunc('month', CURRENT_DATE)::date + 14, CURRENT_DATE)),
+  (9008, 'Закуп чехлов', 'Партия чехлов у поставщика', 'Тауар сатып алу', 85000, LEAST(date_trunc('month', CURRENT_DATE)::date + 5, CURRENT_DATE)),
+  (9009, 'Закуп зарядок', 'Кабели и адаптеры', 'Тауар сатып алу', 52000, LEAST(date_trunc('month', CURRENT_DATE)::date + 9, CURRENT_DATE)),
+  (9010, 'Доставка товара', 'Такси/курьер от поставщика', 'Жеткізу', 7500, LEAST(date_trunc('month', CURRENT_DATE)::date + 5, CURRENT_DATE)),
+  (9011, 'Реклама в Instagram', 'Таргет на неделю', 'Жарнама', 25000, LEAST(date_trunc('month', CURRENT_DATE)::date + 7, CURRENT_DATE)),
+  (9012, 'Печать ценников', 'Ценники и наклейки', 'Жарнама', 4800, LEAST(date_trunc('month', CURRENT_DATE)::date + 3, CURRENT_DATE)),
+  (9013, 'Хозтовары', 'Салфетки, моющие средства', 'Шаруашылық', 3600, LEAST(date_trunc('month', CURRENT_DATE)::date + 6, CURRENT_DATE)),
+  (9014, 'Банковская комиссия', 'Обслуживание терминала', 'Басқа', 5200, LEAST(date_trunc('month', CURRENT_DATE)::date + 1, CURRENT_DATE))
 ON CONFLICT (expense_id) DO UPDATE SET
   title = EXCLUDED.title,
   description = EXCLUDED.description,
