@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DatePicker } from "@/components/ui/date-picker";
 import { useDB } from "@/lib/crm-store";
 import { money, storeToday } from "@/lib/crm-logic";
-import { EXPENSE_CATEGORIES, expensesTotal, monthExpenses, type Expense } from "@/lib/expense-logic";
+import { EXPENSE_CATEGORIES, expensesTotal, isDemoExpense, monthExpenses, type Expense } from "@/lib/expense-logic";
 import { deleteExpense, saveExpense } from "@/lib/expense-actions";
 
 export const Route = createFileRoute("/expenses")({
@@ -82,8 +82,12 @@ function ExpensesPage() {
               </div>
               <div className="flex items-center gap-2">
                 <b className="shrink-0">{money(e.amount)}</b>
-                <Button variant="ghost" size="icon" aria-label={t("Өңдеу")} onClick={() => open(e)}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" aria-label={t("Өшіру")} onClick={() => remove(e)}><Trash2 className="h-4 w-4" /></Button>
+                {!isDemoExpense(e) && (
+                  <>
+                    <Button variant="ghost" size="icon" aria-label={t("Өңдеу")} onClick={() => open(e)}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={t("Өшіру")} onClick={() => remove(e)}><Trash2 className="h-4 w-4" /></Button>
+                  </>
+                )}
               </div>
             </div>
           ))}
