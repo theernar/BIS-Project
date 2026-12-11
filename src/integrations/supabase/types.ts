@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -39,6 +40,7 @@ export type Database = {
           opening_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           device_token: string
           error?: string | null
@@ -75,6 +77,7 @@ export type Database = {
           opening_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -104,6 +107,7 @@ export type Database = {
           customer_id: number
           email: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           company_name: string
@@ -128,6 +132,7 @@ export type Database = {
           reason: string
           reported_date: string
         }
+        ComputedFields: never
         Insert: {
           cost_price: number
           defect_id?: number
@@ -172,6 +177,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           auth_user_id: string
@@ -220,6 +226,7 @@ export type Database = {
           position: string
           seller_code: string | null
         }
+        ComputedFields: never
         Insert: {
           email: string
           employee_id?: number
@@ -245,6 +252,7 @@ export type Database = {
           expense_id: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -270,6 +278,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           failed_count?: number
           locked_until?: string | null
@@ -289,6 +298,7 @@ export type Database = {
           created_at: string
           product_id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           product_id: number
@@ -307,6 +317,7 @@ export type Database = {
           quantity: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           order_id: number
           order_item_id?: number
@@ -349,6 +360,7 @@ export type Database = {
           status: Database["public"]["Enums"]["order_status"]
           total_amount: number
         }
+        ComputedFields: never
         Insert: {
           customer_id?: number | null
           employee_id: number
@@ -383,19 +395,20 @@ export type Database = {
         Row: {
           created_at: string
           employee_id: number
-          lines: Json
+          lines: NonNullable<Json>
           procurement_id: number
         }
+        ComputedFields: never
         Insert: {
           created_at: string
           employee_id: number
-          lines?: Json
+          lines?: NonNullable<Json>
           procurement_id: number
         }
         Update: {
           created_at?: string
           employee_id?: number
-          lines?: Json
+          lines?: NonNullable<Json>
           procurement_id?: number
         }
         Relationships: []
@@ -417,6 +430,7 @@ export type Database = {
           stock_qty: number
           supplier_name: string | null
         }
+        ComputedFields: never
         Insert: {
           barcode?: string
           brand?: string
@@ -459,6 +473,7 @@ export type Database = {
           seller_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           device_token: string
           enabled?: boolean
@@ -482,6 +497,7 @@ export type Database = {
           event_key: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -510,6 +526,7 @@ export type Database = {
           stock_after: number
           stock_before: number
         }
+        ComputedFields: never
         Insert: {
           created_at: string
           delta: number
@@ -564,6 +581,7 @@ export type Database = {
           opening_id: string
           time: string
         }
+        ComputedFields: never
         Insert: {
           close_time?: string | null
           closed_at?: string | null
